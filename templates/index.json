@@ -531,11 +531,20 @@
             "label": "Outdoor",
             "style": "outline"
           }
+        },
+        "badge_custom": {
+          "type": "badge",
+          "settings": {
+            "product": "custom-forecast-mug",
+            "label": "Design your own",
+            "style": "charcoal"
+          }
         }
       },
       "block_order": [
         "badge_storm",
-        "badge_enamel"
+        "badge_enamel",
+        "badge_custom"
       ],
       "settings": {
         "heading": "Each mug is a real wind forecast.",
@@ -544,11 +553,12 @@
           "wind-ceramic-mug-11oz",
           "storm-ceramic-mug",
           "brutal-force-mug",
-          "happiness-mug-pack"
+          "happiness-mug-pack",
+          "custom-forecast-mug"
         ],
         "set_product": "happiness-mug-pack",
         "set_badge": "Best value",
-        "max_columns": 5,
+        "max_columns": 6,
         "button_label": "View the collection",
         "button_link": "shopify://collections/drinkware",
         "show_rating": true,
