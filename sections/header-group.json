@@ -55,9 +55,19 @@
             "promo_only": false,
             "hide_after": ""
           }
+        },
+        "msg_xmas": {
+          "type": "message",
+          "settings": {
+            "text": "Order by 10 December for Christmas delivery",
+            "deal_badge": false,
+            "promo_only": false,
+            "hide_after": "2026-12-10"
+          }
         }
       },
       "block_order": [
+        "msg_xmas",
         "msg_ship",
         "msg_eu"
       ],
