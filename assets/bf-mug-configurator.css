@@ -118,7 +118,7 @@
 }
 
 .bfc__panel {
-  padding-bottom: 9rem; /* room for the fixed nav on phones */
+  padding-bottom: calc(10rem + var(--bfc-bottom, 0px)); /* room for the fixed nav on phones */
 }
 
 /* ---------- progress ---------- */
@@ -754,8 +754,8 @@
   position: fixed;
   left: 0;
   right: 0;
-  bottom: 0;
-  z-index: 4;
+  bottom: var(--bfc-bottom, 0px);
+  z-index: 40;
   display: flex;
   gap: 1rem;
   padding: 1.2rem 1.5rem calc(1.2rem + env(safe-area-inset-bottom));
@@ -897,20 +897,22 @@
 /* ---------- phones: compact intro, compass next to its readout ---------- */
 @media screen and (max-width: 749px) {
   .bfc__wrap {
-    padding-top: 1.6rem;
+    padding-top: 1.2rem;
   }
 
   .bfc__intro {
-    margin-bottom: 1.2rem;
+    margin-bottom: 1rem;
+  }
+
+  /* phones: the intro is one short line so the first controls show up straight away */
+  .bfc__eyebrow,
+  .bfc__sub {
+    display: none;
   }
 
   .bfc__heading {
-    font-size: 3rem;
-  }
-
-  .bfc__sub {
-    margin-top: 0.4rem;
-    font-size: 1.4rem;
+    font-size: 2.6rem;
+    line-height: 1.15;
   }
 
   .bfc__dir {
@@ -950,6 +952,52 @@
 
   .bfc__big {
     font-size: 4.6rem;
+  }
+
+  /* smaller pinned mug -> more room for the step */
+  .bfc__mug {
+    height: min(27vh, 24rem);
+  }
+
+  .bfc__stage {
+    padding-top: 0.6rem;
+  }
+
+  .bfc__progress {
+    margin-bottom: 1.6rem;
+  }
+
+  .bfc__readout {
+    margin: 1.4rem 0 0.8rem;
+  }
+
+  .bfc__label {
+    margin: 1.8rem 0 0.8rem;
+  }
+
+  /* quick picks: one swipeable row instead of wrapped lines */
+  .bfc__chips {
+    flex-wrap: nowrap;
+    margin-right: -1.5rem;
+    padding-right: 1.5rem;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .bfc__chips::-webkit-scrollbar {
+    display: none;
+  }
+
+  .bfc__chip {
+    flex: none;
+    scroll-snap-align: start;
+    white-space: nowrap;
+  }
+
+  .bfc__seg button {
+    padding: 0.9rem 0.4rem;
   }
 
   /* last step: mug + full print scroll away normally (the buy bar stays fixed) */

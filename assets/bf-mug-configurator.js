@@ -371,143 +371,194 @@
       const H = canvas.height;
       ctx.clearRect(0, 0, W, H);
 
-      // mug geometry (11 oz: a bit taller than wide), centred with room for the handle
-      const bodyW = Math.min(W * 0.58, H * 0.62);
+      // 11 oz mug, seen from slightly above: every horizontal circle (rim, base, print rows) is an
+      // ellipse with the same vertical radius -> the print curves like a real wrap ("smile" lines)
+      const bodyW = Math.min(W * 0.56, H * 0.6);
       const r = bodyW / 2;
-      const bodyH = bodyW * 1.18;
+      const bodyH = bodyW * 1.16;
+      const rimRy = r * 0.17;
       const cx = W / 2;
-      const top = (H - bodyH) / 2 - H * 0.01;
-      const rimRy = r * 0.12;
-      const designH = bodyH * 0.9;
-      const designTop = top + (bodyH - designH) * 0.55;
+      const top = (H - bodyH - rimRy) / 2 + rimRy * 0.4;
+      const bottom = top + bodyH;
+      // print area like on the real mug: white ceramic above and below
+      const designH = bodyH * 0.8;
+      const designTop = top + (bodyH - designH) * 0.54;
       const designW = designH * (BASE_W / BASE_H);
       const scaleSrc = design.width / designW;
+      const LIGHT = -0.55; // key light from the front-left
 
       const handleAngle = Math.PI - this.rot; // screen angle of the handle (gap of the print sits there)
       const hs = Math.sin(handleAngle);
       const hc = Math.cos(handleAngle);
 
       // soft floor shadow
-      const shadow = ctx.createRadialGradient(cx, top + bodyH + rimRy * 0.6, 1, cx, top + bodyH + rimRy * 0.6, r * 1.35);
-      shadow.addColorStop(0, 'rgba(0,0,0,0.22)');
+      const shadowY = bottom + rimRy * 0.45;
+      const shadow = ctx.createRadialGradient(cx, shadowY, 1, cx, shadowY, r * 1.4);
+      shadow.addColorStop(0, 'rgba(0,0,0,0.24)');
+      shadow.addColorStop(0.6, 'rgba(0,0,0,0.08)');
       shadow.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = shadow;
       ctx.beginPath();
-      ctx.ellipse(cx, top + bodyH + rimRy * 0.5, r * 1.3, rimRy * 1.6, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx, shadowY, r * 1.35, rimRy * 1.5, 0, 0, Math.PI * 2);
       ctx.fill();
 
       const drawHandle = () => {
-        const attachX = cx + r * hs * 0.97;
-        const bulge = r * 0.6 * hs;
-        const y1 = top + bodyH * 0.21;
-        const y2 = top + bodyH * 0.7;
-        const thick = r * 0.22;
+        const yOff = rimRy * hc; // the handle sits on the curved surface too
+        const attachX = cx + r * hs * 0.96;
+        const bulge = r * 0.62 * hs;
+        const y1 = top + bodyH * 0.2 + yOff;
+        const y2 = top + bodyH * 0.7 + yOff;
+        const thick = r * 0.2;
+        const lit = 0.5 + 0.5 * Math.cos(handleAngle - LIGHT);
+        const tone = Math.round(214 + 38 * lit);
+        const path = () => {
+          ctx.beginPath();
+          ctx.moveTo(attachX, y1);
+          ctx.bezierCurveTo(attachX + bulge * 1.18, y1 - bodyH * 0.03, attachX + bulge * 1.28, y2 + bodyH * 0.03, attachX, y2);
+        };
         ctx.save();
         ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(attachX, y1);
-        ctx.bezierCurveTo(attachX + bulge * 1.15, y1 - bodyH * 0.02, attachX + bulge * 1.25, y2 + bodyH * 0.02, attachX, y2);
-        ctx.strokeStyle = 'rgba(0,0,0,0.22)';
-        ctx.lineWidth = thick + Math.max(2, r * 0.03);
+        path();
+        ctx.strokeStyle = 'rgba(0,0,0,0.2)';
+        ctx.lineWidth = thick + Math.max(2, r * 0.028);
         ctx.stroke();
-        const g = ctx.createLinearGradient(attachX, 0, attachX + bulge * 1.3, 0);
-        g.addColorStop(0, '#e9e9e9');
-        g.addColorStop(0.5, '#ffffff');
-        g.addColorStop(1, '#cfcfcf');
-        ctx.strokeStyle = g;
+        ctx.strokeStyle = `rgb(${tone},${tone},${tone})`;
         ctx.lineWidth = thick;
         ctx.stroke();
-        // subtle inner edge so it reads as a ring, not a flat band
-        ctx.strokeStyle = 'rgba(0,0,0,0.07)';
-        ctx.lineWidth = thick * 0.18;
+        // tube look: a soft highlight towards the light, a darker core edge
+        ctx.save();
+        ctx.translate(-hs * thick * 0.16, -thick * 0.08);
+        path();
+        ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+        ctx.lineWidth = thick * 0.32;
         ctx.stroke();
+        ctx.restore();
+        ctx.save();
+        ctx.translate(hs * thick * 0.28, thick * 0.1);
+        path();
+        ctx.strokeStyle = 'rgba(0,0,0,0.08)';
+        ctx.lineWidth = thick * 0.3;
+        ctx.stroke();
+        ctx.restore();
         ctx.restore();
       };
 
       if (hc < 0) drawHandle(); // behind the body
 
-      // body (white ceramic)
+      // body (white ceramic), clipped so print + light stay on the mug
+      const bodyPath = () => {
+        ctx.beginPath();
+        ctx.moveTo(cx - r, top);
+        ctx.lineTo(cx - r, bottom);
+        ctx.ellipse(cx, bottom, r, rimRy, 0, Math.PI, 0, true);
+        ctx.lineTo(cx + r, top);
+        ctx.ellipse(cx, top, r, rimRy, 0, 0, Math.PI, true);
+        ctx.closePath();
+      };
       ctx.save();
-      ctx.beginPath();
-      ctx.moveTo(cx - r, top);
-      ctx.lineTo(cx - r, top + bodyH);
-      ctx.ellipse(cx, top + bodyH, r, rimRy, 0, Math.PI, 0, true);
-      ctx.lineTo(cx + r, top);
-      ctx.ellipse(cx, top, r, rimRy, 0, 0, Math.PI, true);
-      ctx.closePath();
-      ctx.fillStyle = '#ffffff';
+      bodyPath();
+      ctx.fillStyle = '#fbfbfb';
       ctx.fill();
       ctx.clip();
 
-      // print, column by column on the cylinder
-      const step = Math.max(1, Math.round(W / 360));
+      const step = Math.max(1, Math.round(W / 420));
+      // 1) the print: each column sits on the cylinder at its angle and drops with the ellipse
       for (let px = -r; px < r; px += step) {
         const xm = Math.min(r - 0.0001, px + step / 2);
         const theta = Math.asin(xm / r);
+        const cosT = Math.cos(theta);
         let phi = theta + this.rot;
         phi = Math.atan2(Math.sin(phi), Math.cos(phi)); // -PI..PI
-        const arc = phi * r;
-        const dx = arc + designW / 2;
+        const dx = phi * r + designW / 2;
         if (dx < 0 || dx > designW) continue;
-        const colW = step / Math.max(0.12, Math.cos(theta));
-        const sx = dx * scaleSrc;
-        const sw = Math.max(1, colW * scaleSrc);
-        ctx.drawImage(design, Math.min(design.width - 1, sx), 0, Math.min(sw, design.width - sx), design.height, cx + px, designTop, step + 0.75, designH);
+        const colW = step / Math.max(0.1, cosT);
+        const sx = Math.min(design.width - 1, dx * scaleSrc);
+        const sw = Math.max(1, Math.min(colW * scaleSrc, design.width - sx));
+        ctx.drawImage(design, sx, 0, sw, design.height, cx + px, designTop + rimRy * cosT, step + 0.8, designH);
       }
 
-      // ceramic shading + gloss
-      const shade = ctx.createLinearGradient(cx - r, 0, cx + r, 0);
-      shade.addColorStop(0, 'rgba(0,0,0,0.20)');
-      shade.addColorStop(0.12, 'rgba(0,0,0,0.06)');
-      shade.addColorStop(0.3, 'rgba(255,255,255,0.10)');
-      shade.addColorStop(0.36, 'rgba(255,255,255,0.32)');
-      shade.addColorStop(0.42, 'rgba(255,255,255,0.06)');
-      shade.addColorStop(0.75, 'rgba(0,0,0,0.04)');
-      shade.addColorStop(1, 'rgba(0,0,0,0.24)');
-      ctx.fillStyle = shade;
-      ctx.fillRect(cx - r, top - rimRy, bodyW, bodyH + rimRy * 2);
+      // 2) light over ceramic and print: diffuse falloff + glossy highlights, painted as two smooth
+      //    horizontal gradients sampled from the lighting model (no column seams)
+      const darkGrad = ctx.createLinearGradient(cx - r, 0, cx + r, 0);
+      const specGrad = ctx.createLinearGradient(cx - r, 0, cx + r, 0);
+      const SAMPLES = 96;
+      for (let i = 0; i <= SAMPLES; i++) {
+        const t = i / SAMPLES;
+        const theta = Math.asin(Math.max(-0.9999, Math.min(0.9999, t * 2 - 1)));
+        const cosT = Math.cos(theta);
+        const lam = Math.max(0, Math.cos(theta - LIGHT));
+        const dark = 0.24 * Math.pow(1 - lam, 1.6) + 0.16 * Math.pow(1 - cosT, 2.4);
+        const spec =
+          0.34 * Math.exp(-Math.pow((theta - (LIGHT - 0.06)) / 0.075, 2)) +
+          0.1 * Math.exp(-Math.pow((theta - (LIGHT + 0.22)) / 0.04, 2)) +
+          0.12 * Math.exp(-Math.pow((theta - 1.22) / 0.06, 2));
+        darkGrad.addColorStop(t, `rgba(16,18,28,${Math.min(1, dark).toFixed(3)})`);
+        specGrad.addColorStop(t, `rgba(255,255,255,${Math.min(1, spec).toFixed(3)})`);
+      }
+      ctx.fillStyle = darkGrad;
+      ctx.fillRect(cx - r, top - rimRy, bodyW, bodyH + rimRy * 2.2);
+      ctx.fillStyle = specGrad;
+      ctx.fillRect(cx - r, top - rimRy, bodyW, bodyH + rimRy * 2.2);
+
+      // 3) a touch of shade towards the base and under the rim
+      const base = ctx.createLinearGradient(0, bottom - bodyH * 0.14, 0, bottom + rimRy);
+      base.addColorStop(0, 'rgba(0,0,0,0)');
+      base.addColorStop(1, 'rgba(0,0,0,0.12)');
+      ctx.fillStyle = base;
+      ctx.fillRect(cx - r, bottom - bodyH * 0.14, bodyW, bodyH * 0.14 + rimRy * 1.2);
+      const under = ctx.createLinearGradient(0, top, 0, top + rimRy * 2.4);
+      under.addColorStop(0, 'rgba(0,0,0,0.06)');
+      under.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = under;
+      ctx.fillRect(cx - r, top - rimRy, bodyW, rimRy * 3.4);
       ctx.restore();
 
       // rim: the opening with the inside wall (darker at the back) and a white lip
       ctx.save();
-      const lip = Math.max(2, r * 0.045);
+      const lip = Math.max(2, r * 0.05);
       ctx.beginPath();
       ctx.ellipse(cx, top, r, rimRy, 0, 0, Math.PI * 2);
-      ctx.fillStyle = '#ffffff';
+      const lipGrad = ctx.createLinearGradient(cx - r, 0, cx + r, 0);
+      lipGrad.addColorStop(0, '#e6e6e6');
+      lipGrad.addColorStop(0.3, '#ffffff');
+      lipGrad.addColorStop(1, '#dcdcdc');
+      ctx.fillStyle = lipGrad;
       ctx.fill();
       ctx.beginPath();
-      ctx.ellipse(cx, top, r - lip, rimRy - lip * 0.55, 0, 0, Math.PI * 2);
+      ctx.ellipse(cx, top + lip * 0.15, r - lip, rimRy - lip * 0.5, 0, 0, Math.PI * 2);
       const inside = ctx.createLinearGradient(0, top - rimRy, 0, top + rimRy);
-      inside.addColorStop(0, '#b9b9b9');
-      inside.addColorStop(0.55, '#dadada');
-      inside.addColorStop(1, '#f1f1f1');
+      inside.addColorStop(0, '#a9a9ab');
+      inside.addColorStop(0.5, '#cfcfd1');
+      inside.addColorStop(1, '#ededee');
       ctx.fillStyle = inside;
       ctx.fill();
       ctx.clip();
-      // soft shadow cast by the front lip onto the inside
-      const lipShadow = ctx.createLinearGradient(0, top + rimRy * 0.2, 0, top + rimRy);
+      // inside wall: lit on the right (light comes from the left), shadow cast by the front lip
+      const wall = ctx.createLinearGradient(cx - r, 0, cx + r, 0);
+      wall.addColorStop(0, 'rgba(0,0,0,0.10)');
+      wall.addColorStop(0.65, 'rgba(255,255,255,0.10)');
+      wall.addColorStop(1, 'rgba(255,255,255,0.22)');
+      ctx.fillStyle = wall;
+      ctx.fillRect(cx - r, top - rimRy, r * 2, rimRy * 2);
+      const lipShadow = ctx.createLinearGradient(0, top + rimRy * 0.1, 0, top + rimRy);
       lipShadow.addColorStop(0, 'rgba(0,0,0,0)');
-      lipShadow.addColorStop(1, 'rgba(0,0,0,0.10)');
+      lipShadow.addColorStop(1, 'rgba(0,0,0,0.14)');
       ctx.fillStyle = lipShadow;
       ctx.fillRect(cx - r, top - rimRy, r * 2, rimRy * 2);
       ctx.restore();
       ctx.save();
       ctx.beginPath();
       ctx.ellipse(cx, top, r, rimRy, 0, 0, Math.PI * 2);
-      ctx.lineWidth = Math.max(1, W / 480);
-      ctx.strokeStyle = 'rgba(0,0,0,0.13)';
+      ctx.lineWidth = Math.max(1, W / 520);
+      ctx.strokeStyle = 'rgba(0,0,0,0.14)';
       ctx.stroke();
       ctx.restore();
 
-      // outline
+      // silhouette
       ctx.save();
-      ctx.beginPath();
-      ctx.moveTo(cx - r, top);
-      ctx.lineTo(cx - r, top + bodyH);
-      ctx.ellipse(cx, top + bodyH, r, rimRy, 0, Math.PI, 0, true);
-      ctx.lineTo(cx + r, top);
-      ctx.strokeStyle = 'rgba(0,0,0,0.10)';
-      ctx.lineWidth = Math.max(1, W / 420);
+      bodyPath();
+      ctx.strokeStyle = 'rgba(0,0,0,0.09)';
+      ctx.lineWidth = Math.max(1, W / 480);
       ctx.stroke();
       ctx.restore();
 
@@ -543,12 +594,62 @@
       }
 
       this.mug = new MugView(this.querySelector('[data-mug]'), this.design);
+      this.watchBottomOverlays();
       this.flat = this.querySelector('[data-flat]');
       this.buildCompass();
       this.bind();
       this.update();
       this.fontReady.then(() => this.update());
       this.goTo(0, true);
+    }
+
+    // keep the fixed Back/Next bar above anything pinned to the bottom of the screen
+    // (Shopify preview bar, cookie banner, chat widgets)
+    bottomOffset() {
+      const vh = window.innerHeight;
+      let offset = 0;
+      const candidates = new Set([
+        ...document.body.children,
+        ...document.querySelectorAll('#shopify-pc__banner, [id^="shopify-pc__"], [id*="cookie" i], [class*="cookie" i], #PBarNextFrameWrapper'),
+      ]);
+      candidates.forEach((el) => {
+        if (el.contains(this) || el.tagName === 'SCRIPT' || el.tagName === 'CART-DRAWER' || el.matches('.drawer, .bfc__nav')) return;
+        const style = getComputedStyle(el);
+        if (style.position !== 'fixed' || style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) === 0) return;
+        const rect = el.getBoundingClientRect();
+        if (rect.height <= 0 || rect.width < 120) return;
+        if (rect.bottom >= vh - 2 && rect.top > vh * 0.45) offset = Math.max(offset, Math.round(vh - rect.top));
+      });
+      return offset;
+    }
+
+    watchBottomOverlays() {
+      const apply = () => {
+        const off = this.bottomOffset();
+        if (off !== this.lastBottomOffset) {
+          this.lastBottomOffset = off;
+          this.style.setProperty('--bfc-bottom', `${off}px`);
+        }
+      };
+      apply();
+      let pending = false;
+      const schedule = () => {
+        if (pending) return;
+        pending = true;
+        setTimeout(() => {
+          pending = false;
+          apply();
+        }, 150);
+      };
+      window.addEventListener('resize', schedule);
+      window.addEventListener('scroll', schedule, { passive: true });
+      new MutationObserver(schedule).observe(document.body, { childList: true });
+      // banners and the preview bar often appear a moment after load
+      let n = 0;
+      const timer = setInterval(() => {
+        apply();
+        if (++n > 20) clearInterval(timer);
+      }, 500);
     }
 
     loadFont() {
@@ -675,9 +776,14 @@
         const rect = panel.getBoundingClientRect();
         const mobile = window.matchMedia('(max-width: 989px)').matches;
         const stage = this.$('[data-stage]');
-        const offset = mobile ? stage.getBoundingClientRect().height + 8 : 24;
-        if (rect.top < offset || rect.top > window.innerHeight * 0.5) {
-          window.scrollTo({ top: window.scrollY + rect.top - offset, behavior: 'smooth' });
+        if (mobile && n === last) {
+          // the reveal: show the whole mug + print, the summary follows below
+          window.scrollTo({ top: window.scrollY + stage.getBoundingClientRect().top - 8, behavior: 'smooth' });
+        } else {
+          const offset = mobile ? stage.getBoundingClientRect().height + 8 : 24;
+          if (rect.top < offset || rect.top > window.innerHeight * 0.5) {
+            window.scrollTo({ top: window.scrollY + rect.top - offset, behavior: 'smooth' });
+          }
         }
         const heading = this.steps[n].querySelector('h2');
         if (heading) heading.focus({ preventScroll: true });
