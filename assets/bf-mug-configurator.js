@@ -193,10 +193,10 @@
   function drawArrow(ctx, x, y, fromDeg, k) {
     // Windguru convention: the arrow points where the wind blows TO
     const a = (((fromDeg + 180) % 360) * Math.PI) / 180;
-    const L = 128 * k;
-    const shaft = 22 * k;
-    const head = 52 * k;
-    const hw = 31 * k;
+    const L = 112 * k;
+    const shaft = 18 * k;
+    const head = 46 * k;
+    const hw = 27 * k;
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(a);
@@ -243,7 +243,7 @@
       ].forEach(([rows, v]) => {
         cell(x, rows, windColor(v));
         ctx.fillStyle = v >= 53 ? '#f1f1f1' : INK;
-        ctx.font = `700 ${118 * k}px "${FONT}", sans-serif`;
+        ctx.font = `600 ${108 * k}px "${FONT}", sans-serif`;
         ctx.fillText(String(v), cx, ((rows[0] + rows[1]) / 2 + 6) * k);
       });
 
@@ -263,7 +263,9 @@
       this.canvas = canvas;
       this.ctx = canvas.getContext('2d');
       this.design = design;
-      this.rot = 0.62; // radians; 0 = design centred to the viewer
+      this.base = -1.22; // resting angle: handle peeking out on the left, the start of the print facing you
+      this.rot = this.base;
+      this.swayT = 0;
       this.vel = 0;
       this.dragging = false;
       this.idleUntil = 0;
@@ -295,6 +297,7 @@
         lastX = e.clientX;
         lastT = performance.now();
         this.vel = 0;
+        this.decay = 0;
         this.canvas.setPointerCapture(e.pointerId);
         this.canvas.classList.add('is-dragging');
       });
@@ -319,6 +322,15 @@
       this.canvas.addEventListener('pointercancel', end);
     }
 
+    celebrate() {
+      // one full turn when the design is revealed
+      if (this.reduced) return;
+      this.target = undefined;
+      this.decay = 0.975;
+      this.vel = 0.0098;
+      this.idleUntil = performance.now() + 2600;
+    }
+
     spinTo(target) {
       // used to show the front after a change
       this.target = target;
@@ -331,15 +343,20 @@
       if (!this.dragging) {
         if (Math.abs(this.vel) > 0.00002) {
           this.rot += this.vel * dt;
-          this.vel *= 0.94;
+          this.vel *= this.decay || 0.94;
           this.dirty = true;
+          if (Math.abs(this.vel) <= 0.00002) this.decay = 0;
         } else if (this.target !== undefined) {
           const diff = Math.atan2(Math.sin(this.target - this.rot), Math.cos(this.target - this.rot));
           this.rot += diff * 0.12;
           if (Math.abs(diff) < 0.002) this.target = undefined;
           this.dirty = true;
         } else if (!this.reduced && t > this.idleUntil) {
-          this.rot += 0.00022 * dt;
+          // idle: drift back to the resting angle and sway gently around it
+          this.swayT += dt;
+          const desired = this.base + 0.3 * Math.sin(this.swayT * 0.00065);
+          const diff = Math.atan2(Math.sin(desired - this.rot), Math.cos(desired - this.rot));
+          this.rot += diff * 0.03;
           this.dirty = true;
         }
       }
@@ -360,7 +377,7 @@
       const bodyH = bodyW * 1.18;
       const cx = W / 2;
       const top = (H - bodyH) / 2 - H * 0.01;
-      const rimRy = r * 0.13;
+      const rimRy = r * 0.12;
       const designH = bodyH * 0.9;
       const designTop = top + (bodyH - designH) * 0.55;
       const designW = designH * (BASE_W / BASE_H);
@@ -381,24 +398,28 @@
 
       const drawHandle = () => {
         const attachX = cx + r * hs * 0.97;
-        const bulge = r * 0.66 * hs;
-        const y1 = top + bodyH * 0.2;
-        const y2 = top + bodyH * 0.72;
-        const thick = r * 0.2;
+        const bulge = r * 0.6 * hs;
+        const y1 = top + bodyH * 0.21;
+        const y2 = top + bodyH * 0.7;
+        const thick = r * 0.22;
         ctx.save();
         ctx.lineCap = 'round';
         ctx.beginPath();
         ctx.moveTo(attachX, y1);
         ctx.bezierCurveTo(attachX + bulge * 1.15, y1 - bodyH * 0.02, attachX + bulge * 1.25, y2 + bodyH * 0.02, attachX, y2);
-        ctx.strokeStyle = 'rgba(0,0,0,0.16)';
-        ctx.lineWidth = thick + 3;
+        ctx.strokeStyle = 'rgba(0,0,0,0.22)';
+        ctx.lineWidth = thick + Math.max(2, r * 0.03);
         ctx.stroke();
         const g = ctx.createLinearGradient(attachX, 0, attachX + bulge * 1.3, 0);
-        g.addColorStop(0, '#f2f2f2');
-        g.addColorStop(0.55, '#ffffff');
-        g.addColorStop(1, '#d9d9d9');
+        g.addColorStop(0, '#e9e9e9');
+        g.addColorStop(0.5, '#ffffff');
+        g.addColorStop(1, '#cfcfcf');
         ctx.strokeStyle = g;
         ctx.lineWidth = thick;
+        ctx.stroke();
+        // subtle inner edge so it reads as a ring, not a flat band
+        ctx.strokeStyle = 'rgba(0,0,0,0.07)';
+        ctx.lineWidth = thick * 0.18;
         ctx.stroke();
         ctx.restore();
       };
@@ -447,21 +468,34 @@
       ctx.fillRect(cx - r, top - rimRy, bodyW, bodyH + rimRy * 2);
       ctx.restore();
 
-      // rim: top opening
+      // rim: the opening with the inside wall (darker at the back) and a white lip
+      ctx.save();
+      const lip = Math.max(2, r * 0.045);
+      ctx.beginPath();
+      ctx.ellipse(cx, top, r, rimRy, 0, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(cx, top, r - lip, rimRy - lip * 0.55, 0, 0, Math.PI * 2);
+      const inside = ctx.createLinearGradient(0, top - rimRy, 0, top + rimRy);
+      inside.addColorStop(0, '#b9b9b9');
+      inside.addColorStop(0.55, '#dadada');
+      inside.addColorStop(1, '#f1f1f1');
+      ctx.fillStyle = inside;
+      ctx.fill();
+      ctx.clip();
+      // soft shadow cast by the front lip onto the inside
+      const lipShadow = ctx.createLinearGradient(0, top + rimRy * 0.2, 0, top + rimRy);
+      lipShadow.addColorStop(0, 'rgba(0,0,0,0)');
+      lipShadow.addColorStop(1, 'rgba(0,0,0,0.10)');
+      ctx.fillStyle = lipShadow;
+      ctx.fillRect(cx - r, top - rimRy, r * 2, rimRy * 2);
+      ctx.restore();
       ctx.save();
       ctx.beginPath();
       ctx.ellipse(cx, top, r, rimRy, 0, 0, Math.PI * 2);
-      const inside = ctx.createLinearGradient(0, top - rimRy, 0, top + rimRy);
-      inside.addColorStop(0, '#d6d6d6');
-      inside.addColorStop(1, '#f7f7f7');
-      ctx.fillStyle = inside;
-      ctx.fill();
-      ctx.lineWidth = Math.max(1, W / 420);
-      ctx.strokeStyle = 'rgba(0,0,0,0.12)';
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.ellipse(cx, top + rimRy * 0.18, r * 0.94, rimRy * 0.8, 0, Math.PI, 0, true);
-      ctx.strokeStyle = 'rgba(0,0,0,0.06)';
+      ctx.lineWidth = Math.max(1, W / 480);
+      ctx.strokeStyle = 'rgba(0,0,0,0.13)';
       ctx.stroke();
       ctx.restore();
 
@@ -539,7 +573,7 @@
 
     set(changes, { spin = false } = {}) {
       Object.assign(this.params, changes);
-      if (spin) this.mug.spinTo(0);
+      if (spin) this.mug.spinTo(this.mug.base);
       this.scheduleUpdate();
     }
 
@@ -634,7 +668,7 @@
       });
       this.$$('[data-back]').forEach((b) => (b.hidden = n === 0));
       this.$$('[data-add-bar]').forEach((b) => (b.hidden = n !== last));
-      if (n === last) this.mug.spinTo(0.35);
+      if (n === last && !initial) this.mug.celebrate();
       requestAnimationFrame(() => this.drawFlat());
       if (!initial) {
         const panel = this.$('[data-panel]');
@@ -762,8 +796,8 @@
       }
       // needle: a dot on the ring where the wind comes FROM + an arrow blowing into the centre
       const g = el('g', { class: 'bfc__needle' });
-      el('circle', { cx: 120, cy: 14, r: 9, class: 'bfc__needle-dot' }, g);
-      el('path', { d: 'M114 34 h12 v38 h12 l-18 26 l-18 -26 h12 z', class: 'bfc__needle-arrow' }, g);
+      el('circle', { cx: 120, cy: 9, r: 7.5, class: 'bfc__needle-dot' }, g);
+      el('path', { d: 'M115 48 h10 v26 h11 l-16 24 l-16 -24 h11 z', class: 'bfc__needle-arrow' }, g);
       el('circle', { cx: 120, cy: 120, r: 5, class: 'bfc__needle-hub' });
       host.appendChild(svg);
       this.compass = svg;
@@ -787,7 +821,7 @@
       svg.addEventListener('pointermove', (e) => down && pick(e));
       svg.addEventListener('pointerup', () => {
         down = false;
-        this.mug.spinTo(0);
+        this.mug.spinTo(this.mug.base);
       });
       svg.addEventListener('keydown', (e) => {
         const map = { ArrowRight: 22.5, ArrowUp: 22.5, ArrowLeft: -22.5, ArrowDown: -22.5 };
@@ -835,6 +869,17 @@
         });
         const json = await res.json();
         if (!res.ok || json.status) throw new Error(json.description || json.message || 'Could not add to cart');
+        // safety net: the print link also as an order attribute (always shown under "Additional details" in the admin)
+        try {
+          const props = this.buildProperties();
+          await fetch(`${(window.routes && window.routes.cart_update_url) || '/cart/update'}.js`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+            body: JSON.stringify({ attributes: { [`Print file ${props['Design ID']}`]: props._print_file } }),
+          });
+        } catch (e) {
+          /* the line item keeps the link anyway */
+        }
         const drawer = document.querySelector('cart-drawer');
         if (drawer && json.sections && typeof drawer.renderContents === 'function') {
           drawer.classList.remove('is-empty');
@@ -904,5 +949,5 @@
 
   customElements.define('bf-mug-configurator', BfMugConfigurator);
   // exposed for testing / tooling
-  window.BfMugDesign = { generate, encode, decode, drawDesign, designId, BASE_W, BASE_H };
+  window.BfMugDesign = { generate, encode, decode, drawDesign, designId, MugView, BASE_W, BASE_H };
 })();

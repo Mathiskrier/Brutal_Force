@@ -894,6 +894,70 @@
   text-align: center;
 }
 
+/* ---------- phones: compact intro, compass next to its readout ---------- */
+@media screen and (max-width: 749px) {
+  .bfc__wrap {
+    padding-top: 1.6rem;
+  }
+
+  .bfc__intro {
+    margin-bottom: 1.2rem;
+  }
+
+  .bfc__heading {
+    font-size: 3rem;
+  }
+
+  .bfc__sub {
+    margin-top: 0.4rem;
+    font-size: 1.4rem;
+  }
+
+  .bfc__dir {
+    grid-template-columns: minmax(0, 17rem) minmax(0, 1fr);
+    grid-template-areas:
+      'compass readout'
+      'compass sub'
+      'chips chips';
+    column-gap: 1.6rem;
+    row-gap: 0.4rem;
+    align-items: center;
+  }
+
+  .bfc__compass {
+    grid-area: compass;
+    width: 100%;
+  }
+
+  .bfc__dir-side {
+    display: contents;
+  }
+
+  .bfc__readout--dir {
+    grid-area: readout;
+    align-self: end;
+  }
+
+  .bfc__dir-sub {
+    grid-area: sub;
+    align-self: start;
+  }
+
+  .bfc__chips--col {
+    grid-area: chips;
+    margin-top: 1.2rem;
+  }
+
+  .bfc__big {
+    font-size: 4.6rem;
+  }
+
+  /* last step: mug + full print scroll away normally (the buy bar stays fixed) */
+  .bfc.is-final .bfc__stage {
+    position: relative;
+  }
+}
+
 /* ---------- tablet + desktop ---------- */
 @media screen and (min-width: 750px) {
   .bfc__mug {
