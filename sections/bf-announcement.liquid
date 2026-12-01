@@ -6,6 +6,7 @@
   - "Deal badge": shows a small "%" pill before the text (a deal signal, no number claimed).
   - "Only while the free shipping promo is on": hidden when Theme settings > Free shipping is off.
   - "Hide after": hidden from that date on (YYYY-MM-DD), for time-limited promos.
+  - "Show from": hidden before that date (YYYY-MM-DD), e.g. to pause the usual messages during a promo.
 {%- endcomment -%}
 {%- liquid
   capture fs_on
@@ -20,6 +21,10 @@
     {%- if block.settings.hide_after != blank -%}
       {%- assign end_date = block.settings.hide_after | date: '%Y-%m-%d' -%}
       {%- if end_date != blank and today > end_date -%}{%- continue -%}{%- endif -%}
+    {%- endif -%}
+    {%- if block.settings.show_from != blank -%}
+      {%- assign start_date = block.settings.show_from | date: '%Y-%m-%d' -%}
+      {%- if start_date != blank and today < start_date -%}{%- continue -%}{%- endif -%}
     {%- endif -%}
     <li class="bf-ann__msg" {{ block.shopify_attributes }}>
       {%- if block.settings.deal_badge -%}
@@ -223,6 +228,12 @@
           "id": "hide_after",
           "label": "Hide after (YYYY-MM-DD, optional)",
           "info": "For time-limited promos, e.g. the last day of a sale."
+        },
+        {
+          "type": "text",
+          "id": "show_from",
+          "label": "Show from (YYYY-MM-DD, optional)",
+          "info": "Hidden before this date, e.g. to pause a message while a promo runs."
         }
       ]
     }
