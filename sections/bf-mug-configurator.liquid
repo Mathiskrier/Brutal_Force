@@ -26,7 +26,7 @@
   data-shop-url="{{ shop.secure_url }}"
   data-view="configurator"
   data-font-url="{{ 'bf-outfit-latin.woff2' | asset_url }}"
-  data-next-labels='["Make it gusty","Pick the direction","Add some swell","Reveal my mug"]'
+  data-next-labels='["Go to step 2","Go to step 3","Go to step 4","See your mug"]'
   {{ section.shopify_attributes }}
 >
   {%- if cfg_variant == blank -%}
@@ -204,6 +204,39 @@
           </dl>
 
           <p class="bfc__edit-hint">Tap <strong>Edit</strong> to change a step. You come straight back here.</p>
+
+          {%- liquid
+            # "Free shipping" only when it is true for this mug on its own: promo on and price >= threshold
+            capture fs_on
+              render 'bf-free-shipping-active'
+            endcapture
+            assign fs_threshold_cents = settings.free_shipping_threshold | default: 30 | times: 100
+          -%}
+          {%- comment -%} reassurance right above Add to cart {%- endcomment -%}
+          <ul class="bfc__assure" role="list">
+            {%- if fs_on == 'true' -%}
+              <li class="bfc__assure-item bfc__assure-item--ship">
+                <span class="bfc__assure-icon" aria-hidden="true">{{- 'icon-lucide-truck.svg' | inline_asset_content -}}</span>
+                {%- if cfg_variant.price >= fs_threshold_cents -%}
+                  <span>Free shipping</span>
+                {%- else -%}
+                  <span>Free shipping over {{ fs_threshold_cents | money_without_trailing_zeros }}</span>
+                {%- endif -%}
+              </li>
+            {%- endif -%}
+            <li class="bfc__assure-item">
+              <span class="bfc__assure-icon" aria-hidden="true">{{- 'icon-lucide-map-pin.svg' | inline_asset_content -}}</span>
+              <span>Ships from Europe</span>
+            </li>
+            <li class="bfc__assure-item">
+              <span class="bfc__assure-icon" aria-hidden="true">{{- 'icon-lucide-lock.svg' | inline_asset_content -}}</span>
+              <span>Secure checkout</span>
+            </li>
+            <li class="bfc__assure-item">
+              <span class="bfc__assure-icon" aria-hidden="true">{{- 'icon-lucide-users.svg' | inline_asset_content -}}</span>
+              <span>Trusted by 700+ riders</span>
+            </li>
+          </ul>
         </section>
 
         <div class="bfc__nav">
@@ -211,15 +244,9 @@
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
             <span class="visually-hidden">Back</span>
           </button>
-          <button type="button" class="bfc__btn bfc__btn--primary bfc__btn--next" data-next>
-            <span class="bfc__btn-text">
-              <small data-next-kicker>Next</small>
-              <span data-next-label>Make it gusty</span>
-            </span>
-            <span class="bfc__btn-chip" aria-hidden="true">
-              <svg class="bfc__icon-arrow" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-              <svg class="bfc__icon-check" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
-            </span>
+          <button type="button" class="bfc__btn bfc__btn--primary" data-next>
+            <span data-next-label>Go to step 2</span>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
           </button>
           <div class="bfc__buy" data-add-bar hidden>
             <button type="button" class="bfc__btn bfc__btn--primary bfc__btn--buy" data-add>
@@ -229,19 +256,6 @@
         </div>
         <p class="bfc__error" data-error role="alert" hidden></p>
         <p class="bfc__note" data-add-bar hidden>{{ section.settings.note | escape }}</p>
-        <ul class="bfc__trust" data-add-bar hidden role="list">
-          <li>{{- 'icon-lucide-truck.svg' | inline_asset_content -}}Ships from Europe</li>
-          <li>{{- 'icon-lucide-shield-check.svg' | inline_asset_content -}}Secure checkout</li>
-          <li>{{- 'icon-lucide-message-circle.svg' | inline_asset_content -}}Real support</li>
-        </ul>
-        {%- comment -%} the footer is hidden on this page, so the legal links live here {%- endcomment -%}
-        {%- if shop.policies.size > 0 -%}
-          <p class="bfc__legal">
-            {%- for policy in shop.policies -%}
-              <a href="{{ policy.url }}">{{ policy.title | escape }}</a>
-            {%- endfor -%}
-          </p>
-        {%- endif -%}
       </div>
     </div>
   </div>

@@ -33,8 +33,6 @@
   const FONT = 'BF Outfit';
   const INK = '#0b0b0b';
   const STEP_NAMES = ['Wind', 'Gusts', 'Direction', 'Swell'];
-  // one colour per progress bar (the middle of its slice of the wind scale); the Next arrow takes the next one
-  const NEXT_COLORS = ['#73fa00', '#ff5f21', '#ff0bcb', '#b41eff', '#121212'];
 
   // Windguru-style wind colours, sampled from the existing Brutalforce mug files (knots -> rgb)
   const WIND_STOPS = [
@@ -815,12 +813,7 @@
       this.$$('[data-next]').forEach((b) => {
         b.hidden = n === last;
         const label = b.querySelector('[data-next-label]');
-        const kicker = b.querySelector('[data-next-kicker]');
-        if (label) label.textContent = editing ? 'Back to my mug' : nextLabels[n] || 'Next';
-        if (kicker) kicker.textContent = editing ? 'Done?' : n + 1 === last ? 'Last tap' : `Next · step ${n + 2} of ${last}`;
-        // the arrow takes the wind colour of the bar it is about to fill
-        b.style.setProperty('--bfc-next', NEXT_COLORS[Math.min(n + 1, NEXT_COLORS.length - 1)]);
-        b.classList.toggle('is-reveal', n === last - 1 && !editing);
+        if (label) label.textContent = editing ? 'Back to my mug' : nextLabels[n] || 'Next step';
       });
       this.$$('[data-back]').forEach((b) => (b.hidden = n === 0));
       this.$$('[data-add-bar]').forEach((b) => (b.hidden = n !== last));
