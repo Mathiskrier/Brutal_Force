@@ -762,23 +762,76 @@
         })
       );
 
-      this.$$('[data-next]').forEach((b) =>
-        b.addEventListener('click', () => this.goTo(this.classList.contains('is-editing') ? this.steps.length - 1 : this.step + 1))
+      /*
+        Navigation, one simple model:
+        - building (steps 1-4): "<" = previous step, Next = next step. The phone's back gesture does the
+          same (each step is a browser history entry), so it never jumps out of the builder by accident.
+        - "Your mug": no back arrow. Each row has "Change".
+        - Change: opens that one step with "Cancel" (puts everything back as it was) and
+          "Save changes". Both return to the mug; the phone's back gesture = Cancel.
+      */
+      this.$$('[data-next]').forEach((b) => b.addEventListener('click', () => this.goTo(this.step + 1)));
+      this.$$('[data-back]').forEach((b) =>
+        b.addEventListener('click', () => {
+          if (history.state && history.state.bfc === 'step' && history.state.n === this.step && this.step > 0) history.back();
+          else this.goTo(this.step - 1);
+        })
       );
-      this.$$('[data-back]').forEach((b) => b.addEventListener('click', () => this.goTo(this.step - 1)));
       this.$$('[data-goto]').forEach((b) =>
         b.addEventListener('click', () => {
           const target = +b.dataset.goto;
-          if (target <= this.maxStep || b.hasAttribute('data-edit')) this.goTo(target);
+          if (b.hasAttribute('data-edit')) this.startEdit(target);
+          else if (!this.editing && target <= this.maxStep) this.goTo(target);
         })
       );
+      this.$$('[data-edit-save]').forEach((b) => b.addEventListener('click', () => this.endEdit(true)));
+      this.$$('[data-edit-cancel]').forEach((b) => b.addEventListener('click', () => this.endEdit(false)));
       this.$$('[data-add]').forEach((b) => b.addEventListener('click', () => this.addToCart(b)));
       window.addEventListener('resize', () => this.drawFlat());
+
+      // browser history: the phone's back gesture follows the steps
+      if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+      history.replaceState({ bfc: 'step', n: 0 }, '');
+      window.addEventListener('popstate', (e) => {
+        if (this.skipPop) {
+          this.skipPop = false;
+          return;
+        }
+        if (this.editing) {
+          this.endEdit(false, true); // back while changing = cancel
+          return;
+        }
+        const s = e.state;
+        if (s && s.bfc === 'step') this.goTo(s.n, false, true);
+      });
     }
 
-    goTo(n, initial = false) {
+    // "Change" on the mug page: one step, with Cancel / Save changes
+    startEdit(n) {
+      this.editing = { step: n, before: { ...this.params } };
+      history.pushState({ bfc: 'edit', n }, '');
+      this.goTo(n, false, true);
+    }
+
+    endEdit(save, fromPop = false) {
+      if (!this.editing) return;
+      if (!save) {
+        Object.assign(this.params, this.editing.before);
+        this.update();
+      }
+      this.editing = null;
+      if (!fromPop && history.state && history.state.bfc === 'edit') {
+        this.skipPop = true;
+        history.back();
+      }
+      this.goTo(this.steps.length - 1, false, true);
+    }
+
+    goTo(n, initial = false, fromHistory = false) {
       const last = this.steps.length - 1;
       n = Math.max(0, Math.min(last, n));
+      // each new building step (and the mug) is a history entry, so the phone's back gesture follows the steps
+      if (!initial && !fromHistory && !this.editing && n !== this.step) history.pushState({ bfc: 'step', n }, '');
       this.step = n;
       this.maxStep = Math.max(this.maxStep, n);
       this.steps.forEach((s, i) => {
@@ -786,14 +839,13 @@
         s.classList.toggle('is-active', i === n);
       });
       this.classList.toggle('is-final', n === last);
-      // editing = the mug was already revealed once: Next becomes "Back to my mug" (no need to redo every step)
-      const editing = n < last && this.maxStep === last;
+      const editing = !!this.editing;
       this.classList.toggle('is-editing', editing);
       this.$$('[data-progress] [data-goto]').forEach((b) => {
         const i = +b.dataset.goto;
         b.classList.toggle('is-current', i === n);
         b.classList.toggle('is-done', i < n || (i <= this.maxStep && i !== n) || n === last);
-        b.disabled = i > this.maxStep;
+        b.disabled = editing || i > this.maxStep;
         if (i === n) b.setAttribute('aria-current', 'step');
         else b.removeAttribute('aria-current');
       });
@@ -801,13 +853,14 @@
       out('step-count', `${Math.min(n + 1, last)}/${last}`);
       const nextLabels = JSON.parse(this.dataset.nextLabels || '[]');
       this.$$('[data-next]').forEach((b) => {
-        b.hidden = n === last;
+        b.hidden = n === last || editing;
         const label = b.querySelector('[data-next-label]');
-        if (label) label.textContent = editing ? 'Back to my mug' : nextLabels[n] || 'Next step';
+        if (label) label.textContent = nextLabels[n] || 'Next step';
       });
-      this.$$('[data-back]').forEach((b) => (b.hidden = n === 0));
+      this.$$('[data-back]').forEach((b) => (b.hidden = n === 0 || n === last || editing));
+      this.$$('[data-edit-bar]').forEach((b) => (b.hidden = !editing));
       this.$$('[data-add-bar]').forEach((b) => (b.hidden = n !== last));
-      if (n === last && !initial) this.mug.celebrate();
+      if (n === last && !initial && !fromHistory) this.mug.celebrate();
       requestAnimationFrame(() => this.drawFlat());
       if (!initial) {
         const panel = this.$('[data-panel]');

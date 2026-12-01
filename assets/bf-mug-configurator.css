@@ -893,8 +893,19 @@ html.bfc-funnel .section-header {
 }
 
 .bfc__btn[hidden],
-.bfc__buy[hidden] {
+.bfc__buy[hidden],
+.bfc__edit-bar[hidden] {
   display: none;
+}
+
+.bfc__edit-bar {
+  display: flex;
+  flex: 1;
+  gap: 1rem;
+}
+
+.bfc__edit-bar .bfc__btn--primary {
+  flex: 1;
 }
 
 .bfc__btn--primary {
