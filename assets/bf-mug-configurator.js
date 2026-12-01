@@ -32,7 +32,6 @@
   const POINTS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
   const FONT = 'BF Outfit';
   const INK = '#0b0b0b';
-  const STEP_NAMES = ['Wind', 'Gusts', 'Direction', 'Swell'];
 
   // Windguru-style wind colours, sampled from the existing Brutalforce mug files (knots -> rgb)
   const WIND_STOPS = [
@@ -620,7 +619,8 @@
       document.documentElement.classList.add('bfc-funnel');
       this.mug = new MugView(this.querySelector('[data-mug]'), this.design, (ctx, w) => this.data && drawDesign(ctx, this.data, w));
       this.watchBottomOverlays();
-      this.watchStepsHeight();
+      // the "Drag to spin" hint fades out once the mug has been spun
+      this.querySelector('[data-mug]').addEventListener('pointerdown', () => this.classList.add('has-spun'), { once: true });
       this.flat = this.querySelector('[data-flat]');
       this.buildCompass();
       this.bind();
@@ -676,15 +676,6 @@
         apply();
         if (++n > 20) clearInterval(timer);
       }, 500);
-    }
-
-    // phones: the mug sticks right under the sticky progress bar
-    watchStepsHeight() {
-      const steps = this.$('[data-steps]');
-      if (!steps) return;
-      const apply = () => this.style.setProperty('--bfc-steps-h', `${Math.round(steps.getBoundingClientRect().height)}px`);
-      apply();
-      new ResizeObserver(apply).observe(steps);
     }
 
     loadFont() {
@@ -807,8 +798,7 @@
         else b.removeAttribute('aria-current');
       });
       const out = (key, text) => this.$$(`[data-out="${key}"]`).forEach((el) => (el.textContent = text));
-      out('step-count', n === last ? 'All set' : `Step ${n + 1} of ${last}`);
-      out('step-name', n === last ? 'Your mug' : STEP_NAMES[n] || '');
+      out('step-count', `${Math.min(n + 1, last)}/${last}`);
       const nextLabels = JSON.parse(this.dataset.nextLabels || '[]');
       this.$$('[data-next]').forEach((b) => {
         b.hidden = n === last;
@@ -821,16 +811,19 @@
       requestAnimationFrame(() => this.drawFlat());
       if (!initial) {
         const panel = this.$('[data-panel]');
-        const rect = panel.getBoundingClientRect();
         const mobile = window.matchMedia('(max-width: 989px)').matches;
         const stage = this.$('[data-stage]');
-        const stepsH = mobile ? this.$('[data-steps]').getBoundingClientRect().height : 0;
+        // phones: a short step still fills the screen under the pinned mug, so every step can start
+        // with the mug at the top and the title right under it
+        panel.style.minHeight = mobile && n !== last ? `${Math.round(window.innerHeight - stage.getBoundingClientRect().height - 8)}px` : '';
+        const rect = panel.getBoundingClientRect();
         if (mobile && n === last) {
-          // the reveal: show the whole mug + print right under the progress bar, the summary follows below
-          window.scrollTo({ top: window.scrollY + stage.getBoundingClientRect().top - stepsH - 6, behavior: 'smooth' });
+          // the reveal: show the whole mug + print, the summary follows below
+          window.scrollTo({ top: window.scrollY + stage.getBoundingClientRect().top - 6, behavior: 'smooth' });
         } else {
-          const offset = mobile ? stepsH + stage.getBoundingClientRect().height + 8 : 24;
-          if (rect.top < offset || rect.top > window.innerHeight * 0.5) {
+          const offset = mobile ? stage.getBoundingClientRect().height + 8 : 24;
+          // phones: every step starts the same way - mug pinned at the top, the step title right under it
+          if (mobile ? Math.abs(rect.top - offset) > 4 : rect.top < offset || rect.top > window.innerHeight * 0.5) {
             window.scrollTo({ top: window.scrollY + rect.top - offset, behavior: 'smooth' });
           }
         }

@@ -40,34 +40,9 @@
     </header>
 
     <div class="bfc__layout">
-      {%- comment -%} progress: "Step 2 of 4" + one bar per step (filled with the wind colours); sticky on phones {%- endcomment -%}
-      <nav class="bfc__steps" data-steps aria-label="Progress">
-        <p class="bfc__steps-text" aria-live="polite">
-          <strong data-out="step-count">Step 1 of 4</strong>
-          <span data-out="step-name">Wind</span>
-        </p>
-        <ol class="bfc__progress" data-progress>
-          {%- assign step_names = 'Wind,Gusts,Direction,Swell' | split: ',' -%}
-          {%- for name in step_names -%}
-            <li>
-              <button type="button" data-goto="{{ forloop.index0 }}" style="--i: {{ forloop.index0 }}" aria-label="Step {{ forloop.index }} of 4: {{ name }}">
-                <span class="bfc__bar" aria-hidden="true"></span>
-                <span class="bfc__pname" aria-hidden="true">{{ name }}</span>
-              </button>
-            </li>
-          {%- endfor -%}
-          <li class="bfc__progress-end">
-            <button type="button" data-goto="4" aria-label="Your mug">
-              <span class="bfc__flag" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
-              </span>
-              <span class="bfc__pname" aria-hidden="true">Your mug</span>
-            </button>
-          </li>
-        </ol>
-      </nav>
 
-      {%- comment -%} live preview: 3D mug (drag to spin) + the flat print; on the last step also shuffle + days {%- endcomment -%}
+      {%- comment -%} live preview: 3D mug (drag to spin), the progress right under it, the flat print;
+        on the last step also shuffle + days {%- endcomment -%}
       <div class="bfc__stage" data-stage>
         <div class="bfc__mug-card">
           <canvas class="bfc__mug" data-mug role="img" aria-label="3D preview of your mug. Drag to spin it."></canvas>
@@ -76,6 +51,20 @@
             Drag to spin
           </p>
         </div>
+        {%- comment -%} progress: four thin bars + "1/4", right under the mug so it is always in view {%- endcomment -%}
+        <nav class="bfc__steps" data-steps aria-label="Progress">
+          <ol class="bfc__progress" data-progress>
+            {%- assign step_names = 'Choose wind speed,Choose gusts,Choose wind direction,Choose swell' | split: ',' -%}
+            {%- for name in step_names -%}
+              <li>
+                <button type="button" data-goto="{{ forloop.index0 }}" aria-label="Step {{ forloop.index }}: {{ name }}">
+                  <span class="bfc__bar" aria-hidden="true"></span>
+                </button>
+              </li>
+            {%- endfor -%}
+          </ol>
+          <span class="bfc__progress-count" data-out="step-count" aria-hidden="true">1/4</span>
+        </nav>
         {%- comment -%} last step: shuffle sits right between the mug and the print, so the new numbers show up where you tap {%- endcomment -%}
         <div class="bfc__shuffle-row">
           <button type="button" class="bfc__shuffle" data-remix aria-label="Shuffle the forecast: same conditions, new numbers">
@@ -102,8 +91,8 @@
       <div class="bfc__panel" data-panel>
         {%- comment -%} 1. Wind {%- endcomment -%}
         <section class="bfc__step" data-step aria-labelledby="Bfc-wind-{{ section.id }}">
-          <h2 class="bfc__title" id="Bfc-wind-{{ section.id }}" tabindex="-1">How hard does it blow?</h2>
-          <p class="bfc__help">Pick the peak wind at your spot. We build a real-looking forecast around it.</p>
+          <h2 class="bfc__title" id="Bfc-wind-{{ section.id }}" tabindex="-1">Step 1: Choose wind speed</h2>
+          <p class="bfc__help">The strongest wind of the day at your spot.</p>
           <div class="bfc__readout" aria-live="polite">
             <span class="bfc__swatch" data-swatch="wind" aria-hidden="true"></span>
             <span class="bfc__big"><span data-out="wind">22</span><small>kn</small></span>
@@ -128,8 +117,8 @@
 
         {%- comment -%} 2. Gusts {%- endcomment -%}
         <section class="bfc__step" data-step hidden aria-labelledby="Bfc-gust-{{ section.id }}">
-          <h2 class="bfc__title" id="Bfc-gust-{{ section.id }}" tabindex="-1">How gusty is it?</h2>
-          <p class="bfc__help">The second row on your mug. Gusts up to <strong><span data-out="gust-max">30</span> kn</strong>.</p>
+          <h2 class="bfc__title" id="Bfc-gust-{{ section.id }}" tabindex="-1">Step 2: Choose gusts</h2>
+          <p class="bfc__help">Second row on your mug. Up to <strong><span data-out="gust-max">30</span> kn</strong>.</p>
           <div class="bfc__options" role="radiogroup" aria-label="Gusts">
             {%- assign gust_levels = 'clean|Clean|+2–4 kn · smooth and steady,punchy|Punchy|+5–8 kn · real sessions,gnarly|Gnarly|+9–14 kn · hold on tight' | split: ',' -%}
             {%- for level in gust_levels -%}
@@ -148,8 +137,8 @@
 
         {%- comment -%} 3. Direction {%- endcomment -%}
         <section class="bfc__step" data-step hidden aria-labelledby="Bfc-dir-{{ section.id }}">
-          <h2 class="bfc__title" id="Bfc-dir-{{ section.id }}" tabindex="-1">Where does it come from?</h2>
-          <p class="bfc__help">Tap or drag on the compass. The arrows on your mug point where the wind blows, just like on Windguru.</p>
+          <h2 class="bfc__title" id="Bfc-dir-{{ section.id }}" tabindex="-1">Step 3: Choose wind direction</h2>
+          <p class="bfc__help">Tap the compass where the wind comes from.</p>
           <div class="bfc__dir">
             <div class="bfc__compass" data-compass></div>
             <div class="bfc__dir-side">
@@ -175,8 +164,8 @@
 
         {%- comment -%} 4. Swell {%- endcomment -%}
         <section class="bfc__step" data-step hidden aria-labelledby="Bfc-swell-{{ section.id }}">
-          <h2 class="bfc__title" id="Bfc-swell-{{ section.id }}" tabindex="-1">Any swell?</h2>
-          <p class="bfc__help">The bottom row of your mug: wave height in metres.</p>
+          <h2 class="bfc__title" id="Bfc-swell-{{ section.id }}" tabindex="-1">Step 4: Choose swell</h2>
+          <p class="bfc__help">Wave height in metres, bottom row of your mug.</p>
           <div class="bfc__readout" aria-live="polite">
             <span class="bfc__big"><span data-out="swell">1.2</span><small>m</small></span>
             <span class="bfc__tag bfc__tag--swell" data-out="swell-label">Fun</span>
@@ -195,7 +184,7 @@
         {%- comment -%} 5. Your mug {%- endcomment -%}
         <section class="bfc__step bfc__step--final" data-step hidden aria-labelledby="Bfc-final-{{ section.id }}">
           <p class="bfc__kicker">Your design · <span data-out="design-id"></span></p>
-          <h2 class="bfc__title" id="Bfc-final-{{ section.id }}" tabindex="-1">Your mug is ready.</h2>
+          <h2 class="bfc__title" id="Bfc-final-{{ section.id }}" tabindex="-1">Your mug is ready</h2>
           <dl class="bfc__summary">
             <div><dt>Wind</dt><dd data-out="sum-wind"></dd><button type="button" data-goto="0" data-edit>Edit</button></div>
             <div><dt>Gusts</dt><dd data-out="sum-gust"></dd><button type="button" data-goto="1" data-edit>Edit</button></div>
