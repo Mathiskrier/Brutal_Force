@@ -261,10 +261,14 @@
 
   /* ---------- 3D mug preview (cylinder projection of the design canvas) ---------- */
   class MugView {
-    constructor(canvas, design) {
+    // renderTexture(ctx, width): draws the print at a given width. When given, the print is drawn
+    // fresh at exactly the size it has on the mug (crisp text) instead of shrinking a huge image.
+    constructor(canvas, design, renderTexture) {
       this.canvas = canvas;
       this.ctx = canvas.getContext('2d');
       this.design = design;
+      this.renderTexture = renderTexture;
+      this.texDirty = true;
       this.base = -1.22; // resting angle: handle peeking out on the left, the start of the print facing you
       this.rot = this.base;
       this.swayT = 0;
@@ -368,7 +372,7 @@
 
     draw() {
       this.dirty = false;
-      const { ctx, canvas, design } = this;
+      const { ctx, canvas } = this;
       const W = canvas.width;
       const H = canvas.height;
       ctx.clearRect(0, 0, W, H);
@@ -387,7 +391,22 @@
       const designH = bodyH * 0.9;
       const designTop = top + bodyH * 0.06;
       const designW = designH * (BASE_W / BASE_H);
+      // the print texture: rendered at the on-screen size of the print (1:1 at the front of the mug)
+      let design = this.design;
+      if (this.renderTexture) {
+        const texW = Math.max(240, Math.round(designW));
+        if (!this.tex) this.tex = document.createElement('canvas');
+        if (this.texDirty || this.tex.width !== texW) {
+          this.tex.width = texW;
+          this.tex.height = Math.round((texW * BASE_H) / BASE_W);
+          this.renderTexture(this.tex.getContext('2d'), texW);
+          this.texDirty = false;
+        }
+        design = this.tex;
+      }
       const scaleSrc = design.width / designW;
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
       const LIGHT = -0.55; // key light from the front-left
 
       const handleAngle = Math.PI - this.rot; // screen angle of the handle (gap of the print sits there)
@@ -464,7 +483,7 @@
       ctx.fill();
       ctx.clip();
 
-      const step = Math.max(1, Math.round(W / 420));
+      const step = 1; // one device pixel per column: letters follow the curve without steps
       // 1) the print: each column sits on the cylinder at its angle and drops with the ellipse
       for (let px = -r; px < r; px += step) {
         const xm = Math.min(r - 0.0001, px + step / 2);
@@ -477,7 +496,7 @@
         const colW = step / Math.max(0.1, cosT);
         const sx = Math.min(design.width - 1, dx * scaleSrc);
         const sw = Math.max(1, Math.min(colW * scaleSrc, design.width - sx));
-        ctx.drawImage(design, sx, 0, sw, design.height, cx + px, designTop + rimRy * cosT, step + 0.8, designH);
+        ctx.drawImage(design, sx, 0, sw, design.height, cx + px, designTop + rimRy * cosT, step + 0.6, designH);
       }
 
       // 2) light over ceramic and print: diffuse falloff + glossy highlights, painted as two smooth
@@ -596,7 +615,7 @@
         return;
       }
 
-      this.mug = new MugView(this.querySelector('[data-mug]'), this.design);
+      this.mug = new MugView(this.querySelector('[data-mug]'), this.design, (ctx, w) => this.data && drawDesign(ctx, this.data, w));
       this.watchBottomOverlays();
       this.flat = this.querySelector('[data-flat]');
       this.buildCompass();
@@ -695,7 +714,10 @@
       this.data = generate(p);
       this.code = encode(this.data);
       drawDesign(this.design.getContext('2d'), this.data, this.design.width);
-      if (this.mug) this.mug.dirty = true;
+      if (this.mug) {
+        this.mug.texDirty = true;
+        this.mug.dirty = true;
+      }
       this.drawFlat();
       this.syncUI();
     }
@@ -708,7 +730,9 @@
       if (this.flat.width !== w) this.flat.width = w;
       if (this.flat.height !== h) this.flat.height = h;
       const ctx = this.flat.getContext('2d');
-      ctx.drawImage(this.design, 0, 0, w, h);
+      // drawn directly at its display size (crisp), not scaled down from the big design canvas
+      if (this.data) drawDesign(ctx, this.data, w);
+      else ctx.drawImage(this.design, 0, 0, w, h);
     }
 
     /* ----- UI wiring ----- */
