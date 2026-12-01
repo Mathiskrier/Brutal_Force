@@ -7,7 +7,8 @@
   - drawDesign() paints the print file exactly like the existing mugs (Windguru colours, grey day
     headers, arrows, swell row) at any size; the Printful file is 3375 x 1425 px.
   - The cart line gets readable properties + a hidden design code (_design) and a print link
-    (_print_file). Opening that link (?print=CODE) shows the design with a PNG download.
+    (_print_file); both show under the item in the Shopify order. Opening the link (?print=CODE)
+    shows the design with a PNG download. (No cart/order attributes: they would outlive removed items.)
 */
 (() => {
   if (customElements.get('bf-mug-configurator')) return;
@@ -977,17 +978,6 @@
         });
         const json = await res.json();
         if (!res.ok || json.status) throw new Error(json.description || json.message || 'Could not add to cart');
-        // safety net: the print link also as an order attribute (always shown under "Additional details" in the admin)
-        try {
-          const props = this.buildProperties();
-          await fetch(`${(window.routes && window.routes.cart_update_url) || '/cart/update'}.js`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-            body: JSON.stringify({ attributes: { [`Print file ${props['Design ID']}`]: props._print_file } }),
-          });
-        } catch (e) {
-          /* the line item keeps the link anyway */
-        }
         const drawer = document.querySelector('cart-drawer');
         if (drawer && json.sections && typeof drawer.renderContents === 'function') {
           drawer.classList.remove('is-empty');
