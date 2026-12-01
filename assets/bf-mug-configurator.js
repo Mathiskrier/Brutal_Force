@@ -32,6 +32,7 @@
   const POINTS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
   const FONT = 'BF Outfit';
   const INK = '#0b0b0b';
+  const STEP_NAMES = ['Wind', 'Gusts', 'Direction', 'Swell'];
 
   // Windguru-style wind colours, sampled from the existing Brutalforce mug files (knots -> rgb)
   const WIND_STOPS = [
@@ -261,10 +262,14 @@
 
   /* ---------- 3D mug preview (cylinder projection of the design canvas) ---------- */
   class MugView {
-    constructor(canvas, design) {
+    // renderTexture(ctx, width): draws the print at a given width. When given, the print is drawn
+    // fresh at exactly the size it has on the mug (crisp text) instead of shrinking a huge image.
+    constructor(canvas, design, renderTexture) {
       this.canvas = canvas;
       this.ctx = canvas.getContext('2d');
       this.design = design;
+      this.renderTexture = renderTexture;
+      this.texDirty = true;
       this.base = -1.22; // resting angle: handle peeking out on the left, the start of the print facing you
       this.rot = this.base;
       this.swayT = 0;
@@ -368,7 +373,7 @@
 
     draw() {
       this.dirty = false;
-      const { ctx, canvas, design } = this;
+      const { ctx, canvas } = this;
       const W = canvas.width;
       const H = canvas.height;
       ctx.clearRect(0, 0, W, H);
@@ -387,7 +392,22 @@
       const designH = bodyH * 0.9;
       const designTop = top + bodyH * 0.06;
       const designW = designH * (BASE_W / BASE_H);
+      // the print texture: rendered at the on-screen size of the print (1:1 at the front of the mug)
+      let design = this.design;
+      if (this.renderTexture) {
+        const texW = Math.max(240, Math.round(designW));
+        if (!this.tex) this.tex = document.createElement('canvas');
+        if (this.texDirty || this.tex.width !== texW) {
+          this.tex.width = texW;
+          this.tex.height = Math.round((texW * BASE_H) / BASE_W);
+          this.renderTexture(this.tex.getContext('2d'), texW);
+          this.texDirty = false;
+        }
+        design = this.tex;
+      }
       const scaleSrc = design.width / designW;
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
       const LIGHT = -0.55; // key light from the front-left
 
       const handleAngle = Math.PI - this.rot; // screen angle of the handle (gap of the print sits there)
@@ -464,7 +484,7 @@
       ctx.fill();
       ctx.clip();
 
-      const step = Math.max(1, Math.round(W / 420));
+      const step = 1; // one device pixel per column: letters follow the curve without steps
       // 1) the print: each column sits on the cylinder at its angle and drops with the ellipse
       for (let px = -r; px < r; px += step) {
         const xm = Math.min(r - 0.0001, px + step / 2);
@@ -477,7 +497,7 @@
         const colW = step / Math.max(0.1, cosT);
         const sx = Math.min(design.width - 1, dx * scaleSrc);
         const sw = Math.max(1, Math.min(colW * scaleSrc, design.width - sx));
-        ctx.drawImage(design, sx, 0, sw, design.height, cx + px, designTop + rimRy * cosT, step + 0.8, designH);
+        ctx.drawImage(design, sx, 0, sw, design.height, cx + px, designTop + rimRy * cosT, step + 0.6, designH);
       }
 
       // 2) light over ceramic and print: diffuse falloff + glossy highlights, painted as two smooth
@@ -596,8 +616,11 @@
         return;
       }
 
-      this.mug = new MugView(this.querySelector('[data-mug]'), this.design);
+      // focused funnel: the page ends at the configurator (footer + other sections hidden, header not sticky)
+      document.documentElement.classList.add('bfc-funnel');
+      this.mug = new MugView(this.querySelector('[data-mug]'), this.design, (ctx, w) => this.data && drawDesign(ctx, this.data, w));
       this.watchBottomOverlays();
+      this.watchStepsHeight();
       this.flat = this.querySelector('[data-flat]');
       this.buildCompass();
       this.bind();
@@ -655,6 +678,15 @@
       }, 500);
     }
 
+    // phones: the mug sticks right under the sticky progress bar
+    watchStepsHeight() {
+      const steps = this.$('[data-steps]');
+      if (!steps) return;
+      const apply = () => this.style.setProperty('--bfc-steps-h', `${Math.round(steps.getBoundingClientRect().height)}px`);
+      apply();
+      new ResizeObserver(apply).observe(steps);
+    }
+
     loadFont() {
       try {
         const face = new FontFace(FONT, `url(${this.dataset.fontUrl}) format('woff2')`, { weight: '100 900' });
@@ -695,7 +727,10 @@
       this.data = generate(p);
       this.code = encode(this.data);
       drawDesign(this.design.getContext('2d'), this.data, this.design.width);
-      if (this.mug) this.mug.dirty = true;
+      if (this.mug) {
+        this.mug.texDirty = true;
+        this.mug.dirty = true;
+      }
       this.drawFlat();
       this.syncUI();
     }
@@ -708,7 +743,9 @@
       if (this.flat.width !== w) this.flat.width = w;
       if (this.flat.height !== h) this.flat.height = h;
       const ctx = this.flat.getContext('2d');
-      ctx.drawImage(this.design, 0, 0, w, h);
+      // drawn directly at its display size (crisp), not scaled down from the big design canvas
+      if (this.data) drawDesign(ctx, this.data, w);
+      else ctx.drawImage(this.design, 0, 0, w, h);
     }
 
     /* ----- UI wiring ----- */
@@ -734,7 +771,9 @@
         })
       );
 
-      this.$$('[data-next]').forEach((b) => b.addEventListener('click', () => this.goTo(this.step + 1)));
+      this.$$('[data-next]').forEach((b) =>
+        b.addEventListener('click', () => this.goTo(this.classList.contains('is-editing') ? this.steps.length - 1 : this.step + 1))
+      );
       this.$$('[data-back]').forEach((b) => b.addEventListener('click', () => this.goTo(this.step - 1)));
       this.$$('[data-goto]').forEach((b) =>
         b.addEventListener('click', () => {
@@ -756,19 +795,25 @@
         s.classList.toggle('is-active', i === n);
       });
       this.classList.toggle('is-final', n === last);
+      // editing = the mug was already revealed once: Next becomes "Back to my mug" (no need to redo every step)
+      const editing = n < last && this.maxStep === last;
+      this.classList.toggle('is-editing', editing);
       this.$$('[data-progress] [data-goto]').forEach((b) => {
         const i = +b.dataset.goto;
         b.classList.toggle('is-current', i === n);
-        b.classList.toggle('is-done', i < n || (i <= this.maxStep && i !== n));
+        b.classList.toggle('is-done', i < n || (i <= this.maxStep && i !== n) || n === last);
         b.disabled = i > this.maxStep;
         if (i === n) b.setAttribute('aria-current', 'step');
         else b.removeAttribute('aria-current');
       });
+      const out = (key, text) => this.$$(`[data-out="${key}"]`).forEach((el) => (el.textContent = text));
+      out('step-count', n === last ? 'All set' : `Step ${n + 1} of ${last}`);
+      out('step-name', n === last ? 'Your mug' : STEP_NAMES[n] || '');
       const nextLabels = JSON.parse(this.dataset.nextLabels || '[]');
       this.$$('[data-next]').forEach((b) => {
         b.hidden = n === last;
         const label = b.querySelector('[data-next-label]');
-        if (label && nextLabels[n]) label.textContent = nextLabels[n];
+        if (label) label.textContent = editing ? 'Back to my mug' : nextLabels[n] || 'Next step';
       });
       this.$$('[data-back]').forEach((b) => (b.hidden = n === 0));
       this.$$('[data-add-bar]').forEach((b) => (b.hidden = n !== last));
@@ -779,11 +824,12 @@
         const rect = panel.getBoundingClientRect();
         const mobile = window.matchMedia('(max-width: 989px)').matches;
         const stage = this.$('[data-stage]');
+        const stepsH = mobile ? this.$('[data-steps]').getBoundingClientRect().height : 0;
         if (mobile && n === last) {
-          // the reveal: show the whole mug + print, the summary follows below
-          window.scrollTo({ top: window.scrollY + stage.getBoundingClientRect().top - 8, behavior: 'smooth' });
+          // the reveal: show the whole mug + print right under the progress bar, the summary follows below
+          window.scrollTo({ top: window.scrollY + stage.getBoundingClientRect().top - stepsH - 6, behavior: 'smooth' });
         } else {
-          const offset = mobile ? stage.getBoundingClientRect().height + 8 : 24;
+          const offset = mobile ? stepsH + stage.getBoundingClientRect().height + 8 : 24;
           if (rect.top < offset || rect.top > window.innerHeight * 0.5) {
             window.scrollTo({ top: window.scrollY + rect.top - offset, behavior: 'smooth' });
           }
@@ -951,8 +997,6 @@
         Swell: `${p.swell.toFixed(1)} m`,
         Days: `${DAY_NAME[p.startDay]}–${DAY_NAME[(p.startDay + 2) % 7]}`,
       };
-      const spot = (this.$('[data-input="spot"]')?.value || '').trim().slice(0, 60);
-      if (spot) props.Spot = spot;
       props['Design ID'] = designId(this.code);
       props._design = this.code;
       const base = (this.dataset.shopUrl || window.location.origin) + (this.dataset.productUrl || window.location.pathname);
@@ -1025,7 +1069,7 @@
         ]
           .map(([label, arr]) => `<tr><th>${label}</th>${arr.map((v) => `<td>${v}</td>`).join('')}</tr>`)
           .join('');
-      box.querySelector('[data-download]').addEventListener('click', (e) => {
+      box.querySelectorAll('[data-download]').forEach((btn) => btn.addEventListener('click', (e) => {
         const c = document.createElement('canvas');
         c.width = BASE_W;
         c.height = BASE_H;
@@ -1041,7 +1085,7 @@
             a.remove();
           }, 1500);
         }, 'image/png');
-      });
+      }));
     }
   }
 
