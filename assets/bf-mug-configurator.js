@@ -375,14 +375,15 @@
       // ellipse with the same vertical radius -> the print curves like a real wrap ("smile" lines)
       const bodyW = Math.min(W * 0.56, H * 0.6);
       const r = bodyW / 2;
-      const bodyH = bodyW * 1.16;
+      const bodyH = bodyW * 1.18;
       const rimRy = r * 0.17;
       const cx = W / 2;
       const top = (H - bodyH - rimRy) / 2 + rimRy * 0.4;
       const bottom = top + bodyH;
-      // print area like on the real mug: white ceramic above and below
-      const designH = bodyH * 0.8;
-      const designTop = top + (bodyH - designH) * 0.54;
+      // print area like on the real mug: almost the full height, a slim white margin under the rim
+      // and above the base (it also wraps further round, the gap sits at the handle)
+      const designH = bodyH * 0.9;
+      const designTop = top + bodyH * 0.06;
       const designW = designH * (BASE_W / BASE_H);
       const scaleSrc = design.width / designW;
       const LIGHT = -0.55; // key light from the front-left
