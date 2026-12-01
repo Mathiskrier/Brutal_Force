@@ -3,7 +3,9 @@
   Logic + rendering: assets/bf-mug-configurator.js, styles: assets/bf-mug-configurator.css.
   Used on the product page of the custom mug (templates/product.configurator.json); on any other
   page pick the product in the section settings.
-  The cart line gets readable properties (Wind, Gusts, Direction, Swell, Days, Spot, Design ID) and
+  It works as a focused funnel: while it is on the page the footer and every other section are hidden
+  (CSS in the asset), so the page ends at the Next / Add to cart button.
+  The cart line gets readable properties (Wind, Gusts, Direction, Swell, Days, Design ID) and
   hidden ones (_design = exact values, _print_file = link that downloads the 3375 x 1425 Printful PNG).
   Orders of this product are NOT synced to Printful: create them in Printful by hand with that file.
 {%- endcomment -%}
@@ -24,7 +26,7 @@
   data-shop-url="{{ shop.secure_url }}"
   data-view="configurator"
   data-font-url="{{ 'bf-outfit-latin.woff2' | asset_url }}"
-  data-next-labels='["Next: gusts","Next: direction","Next: swell","See your mug"]'
+  data-next-labels='["Make it gusty","Pick the direction","Add some swell","Reveal my mug"]'
   {{ section.shopify_attributes }}
 >
   {%- if cfg_variant == blank -%}
@@ -38,7 +40,34 @@
     </header>
 
     <div class="bfc__layout">
-      {%- comment -%} live preview: 3D mug (drag to spin) + the flat print {%- endcomment -%}
+      {%- comment -%} progress: "Step 2 of 4" + one bar per step (filled with the wind colours); sticky on phones {%- endcomment -%}
+      <nav class="bfc__steps" data-steps aria-label="Progress">
+        <p class="bfc__steps-text" aria-live="polite">
+          <strong data-out="step-count">Step 1 of 4</strong>
+          <span data-out="step-name">Wind</span>
+        </p>
+        <ol class="bfc__progress" data-progress>
+          {%- assign step_names = 'Wind,Gusts,Direction,Swell' | split: ',' -%}
+          {%- for name in step_names -%}
+            <li>
+              <button type="button" data-goto="{{ forloop.index0 }}" style="--i: {{ forloop.index0 }}" aria-label="Step {{ forloop.index }} of 4: {{ name }}">
+                <span class="bfc__bar" aria-hidden="true"></span>
+                <span class="bfc__pname" aria-hidden="true">{{ name }}</span>
+              </button>
+            </li>
+          {%- endfor -%}
+          <li class="bfc__progress-end">
+            <button type="button" data-goto="4" aria-label="Your mug">
+              <span class="bfc__flag" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+              </span>
+              <span class="bfc__pname" aria-hidden="true">Your mug</span>
+            </button>
+          </li>
+        </ol>
+      </nav>
+
+      {%- comment -%} live preview: 3D mug (drag to spin) + the flat print; on the last step also shuffle + days {%- endcomment -%}
       <div class="bfc__stage" data-stage>
         <div class="bfc__mug-card">
           <canvas class="bfc__mug" data-mug role="img" aria-label="3D preview of your mug. Drag to spin it."></canvas>
@@ -47,23 +76,32 @@
             Drag to spin
           </p>
         </div>
+        {%- comment -%} last step: shuffle sits right between the mug and the print, so the new numbers show up where you tap {%- endcomment -%}
+        <div class="bfc__shuffle-row">
+          <button type="button" class="bfc__shuffle" data-remix aria-label="Shuffle the forecast: same conditions, new numbers">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/></svg>
+            <span>Shuffle numbers</span>
+          </button>
+          <span class="bfc__shuffle-note">Same conditions, new numbers</span>
+        </div>
         <figure class="bfc__flat-wrap">
           <canvas class="bfc__flat" data-flat role="img" aria-label="Flat view of the full print"></canvas>
           <figcaption>Full print · wraps around your mug</figcaption>
         </figure>
+        <div class="bfc__tweak">
+          <p class="bfc__label">Days on your mug</p>
+          <div class="bfc__chips bfc__chips--days" role="group" aria-label="Days on your mug">
+            {%- assign day_labels = 'Mon–Wed,Tue–Thu,Wed–Fri,Thu–Sat,Fri–Sun,Sat–Mon,Sun–Tue' | split: ',' -%}
+            {%- for label in day_labels -%}
+              <button type="button" class="bfc__chip" data-start="{{ forloop.index0 }}">{{ label }}</button>
+            {%- endfor -%}
+          </div>
+        </div>
       </div>
 
       <div class="bfc__panel" data-panel>
-        <ol class="bfc__progress" data-progress>
-          {%- assign step_names = 'Wind,Gusts,Direction,Swell,Your mug' | split: ',' -%}
-          {%- for name in step_names -%}
-            <li><button type="button" data-goto="{{ forloop.index0 }}"><span>{{ name }}</span></button></li>
-          {%- endfor -%}
-        </ol>
-
         {%- comment -%} 1. Wind {%- endcomment -%}
         <section class="bfc__step" data-step aria-labelledby="Bfc-wind-{{ section.id }}">
-          <p class="bfc__kicker">Step 1 of 4</p>
           <h2 class="bfc__title" id="Bfc-wind-{{ section.id }}" tabindex="-1">How hard does it blow?</h2>
           <p class="bfc__help">Pick the peak wind at your spot. We build a real-looking forecast around it.</p>
           <div class="bfc__readout" aria-live="polite">
@@ -90,7 +128,6 @@
 
         {%- comment -%} 2. Gusts {%- endcomment -%}
         <section class="bfc__step" data-step hidden aria-labelledby="Bfc-gust-{{ section.id }}">
-          <p class="bfc__kicker">Step 2 of 4</p>
           <h2 class="bfc__title" id="Bfc-gust-{{ section.id }}" tabindex="-1">How gusty is it?</h2>
           <p class="bfc__help">The second row on your mug. Gusts up to <strong><span data-out="gust-max">30</span> kn</strong>.</p>
           <div class="bfc__options" role="radiogroup" aria-label="Gusts">
@@ -111,7 +148,6 @@
 
         {%- comment -%} 3. Direction {%- endcomment -%}
         <section class="bfc__step" data-step hidden aria-labelledby="Bfc-dir-{{ section.id }}">
-          <p class="bfc__kicker">Step 3 of 4</p>
           <h2 class="bfc__title" id="Bfc-dir-{{ section.id }}" tabindex="-1">Where does it come from?</h2>
           <p class="bfc__help">Tap or drag on the compass. The arrows on your mug point where the wind blows, just like on Windguru.</p>
           <div class="bfc__dir">
@@ -139,7 +175,6 @@
 
         {%- comment -%} 4. Swell {%- endcomment -%}
         <section class="bfc__step" data-step hidden aria-labelledby="Bfc-swell-{{ section.id }}">
-          <p class="bfc__kicker">Step 4 of 4</p>
           <h2 class="bfc__title" id="Bfc-swell-{{ section.id }}" tabindex="-1">Any swell?</h2>
           <p class="bfc__help">The bottom row of your mug: wave height in metres.</p>
           <div class="bfc__readout" aria-live="polite">
@@ -168,24 +203,7 @@
             <div><dt>Swell</dt><dd data-out="sum-swell"></dd><button type="button" data-goto="3" data-edit>Edit</button></div>
           </dl>
 
-          <p class="bfc__label">Days on your mug</p>
-          <div class="bfc__chips bfc__chips--days" role="group" aria-label="Days on your mug">
-            {%- assign day_labels = 'Mon–Wed,Tue–Thu,Wed–Fri,Thu–Sat,Fri–Sun,Sat–Mon,Sun–Tue' | split: ',' -%}
-            {%- for label in day_labels -%}
-              <button type="button" class="bfc__chip" data-start="{{ forloop.index0 }}">{{ label }}</button>
-            {%- endfor -%}
-          </div>
-
-          <button type="button" class="bfc__remix" data-remix>
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.2" fill="currentColor"/></svg>
-            Shuffle the forecast
-            <small>same conditions, new numbers</small>
-          </button>
-
-          <label class="bfc__field">
-            <span>Your spot <small>(optional, not printed)</small></span>
-            <input type="text" maxlength="60" placeholder="e.g. Valdevaqueros, Tarifa" data-input="spot" autocomplete="off">
-          </label>
+          <p class="bfc__edit-hint">Tap <strong>Edit</strong> to change a step. You come straight back here.</p>
         </section>
 
         <div class="bfc__nav">
@@ -193,9 +211,15 @@
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
             <span class="visually-hidden">Back</span>
           </button>
-          <button type="button" class="bfc__btn bfc__btn--primary" data-next>
-            <span data-next-label>Next: gusts</span>
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          <button type="button" class="bfc__btn bfc__btn--primary bfc__btn--next" data-next>
+            <span class="bfc__btn-text">
+              <small data-next-kicker>Next</small>
+              <span data-next-label>Make it gusty</span>
+            </span>
+            <span class="bfc__btn-chip" aria-hidden="true">
+              <svg class="bfc__icon-arrow" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+              <svg class="bfc__icon-check" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+            </span>
           </button>
           <div class="bfc__buy" data-add-bar hidden>
             <button type="button" class="bfc__btn bfc__btn--primary bfc__btn--buy" data-add>
@@ -205,6 +229,19 @@
         </div>
         <p class="bfc__error" data-error role="alert" hidden></p>
         <p class="bfc__note" data-add-bar hidden>{{ section.settings.note | escape }}</p>
+        <ul class="bfc__trust" data-add-bar hidden role="list">
+          <li>{{- 'icon-lucide-truck.svg' | inline_asset_content -}}Ships from Europe</li>
+          <li>{{- 'icon-lucide-shield-check.svg' | inline_asset_content -}}Secure checkout</li>
+          <li>{{- 'icon-lucide-message-circle.svg' | inline_asset_content -}}Real support</li>
+        </ul>
+        {%- comment -%} the footer is hidden on this page, so the legal links live here {%- endcomment -%}
+        {%- if shop.policies.size > 0 -%}
+          <p class="bfc__legal">
+            {%- for policy in shop.policies -%}
+              <a href="{{ policy.url }}">{{ policy.title | escape }}</a>
+            {%- endfor -%}
+          </p>
+        {%- endif -%}
       </div>
     </div>
   </div>

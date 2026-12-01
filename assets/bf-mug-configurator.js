@@ -32,6 +32,9 @@
   const POINTS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
   const FONT = 'BF Outfit';
   const INK = '#0b0b0b';
+  const STEP_NAMES = ['Wind', 'Gusts', 'Direction', 'Swell'];
+  // one colour per progress bar (the middle of its slice of the wind scale); the Next arrow takes the next one
+  const NEXT_COLORS = ['#73fa00', '#ff5f21', '#ff0bcb', '#b41eff', '#121212'];
 
   // Windguru-style wind colours, sampled from the existing Brutalforce mug files (knots -> rgb)
   const WIND_STOPS = [
@@ -615,8 +618,11 @@
         return;
       }
 
+      // focused funnel: the page ends at the configurator (footer + other sections hidden, header not sticky)
+      document.documentElement.classList.add('bfc-funnel');
       this.mug = new MugView(this.querySelector('[data-mug]'), this.design, (ctx, w) => this.data && drawDesign(ctx, this.data, w));
       this.watchBottomOverlays();
+      this.watchStepsHeight();
       this.flat = this.querySelector('[data-flat]');
       this.buildCompass();
       this.bind();
@@ -672,6 +678,15 @@
         apply();
         if (++n > 20) clearInterval(timer);
       }, 500);
+    }
+
+    // phones: the mug sticks right under the sticky progress bar
+    watchStepsHeight() {
+      const steps = this.$('[data-steps]');
+      if (!steps) return;
+      const apply = () => this.style.setProperty('--bfc-steps-h', `${Math.round(steps.getBoundingClientRect().height)}px`);
+      apply();
+      new ResizeObserver(apply).observe(steps);
     }
 
     loadFont() {
@@ -758,7 +773,9 @@
         })
       );
 
-      this.$$('[data-next]').forEach((b) => b.addEventListener('click', () => this.goTo(this.step + 1)));
+      this.$$('[data-next]').forEach((b) =>
+        b.addEventListener('click', () => this.goTo(this.classList.contains('is-editing') ? this.steps.length - 1 : this.step + 1))
+      );
       this.$$('[data-back]').forEach((b) => b.addEventListener('click', () => this.goTo(this.step - 1)));
       this.$$('[data-goto]').forEach((b) =>
         b.addEventListener('click', () => {
@@ -780,19 +797,30 @@
         s.classList.toggle('is-active', i === n);
       });
       this.classList.toggle('is-final', n === last);
+      // editing = the mug was already revealed once: Next becomes "Back to my mug" (no need to redo every step)
+      const editing = n < last && this.maxStep === last;
+      this.classList.toggle('is-editing', editing);
       this.$$('[data-progress] [data-goto]').forEach((b) => {
         const i = +b.dataset.goto;
         b.classList.toggle('is-current', i === n);
-        b.classList.toggle('is-done', i < n || (i <= this.maxStep && i !== n));
+        b.classList.toggle('is-done', i < n || (i <= this.maxStep && i !== n) || n === last);
         b.disabled = i > this.maxStep;
         if (i === n) b.setAttribute('aria-current', 'step');
         else b.removeAttribute('aria-current');
       });
+      const out = (key, text) => this.$$(`[data-out="${key}"]`).forEach((el) => (el.textContent = text));
+      out('step-count', n === last ? 'All set' : `Step ${n + 1} of ${last}`);
+      out('step-name', n === last ? 'Your mug' : STEP_NAMES[n] || '');
       const nextLabels = JSON.parse(this.dataset.nextLabels || '[]');
       this.$$('[data-next]').forEach((b) => {
         b.hidden = n === last;
         const label = b.querySelector('[data-next-label]');
-        if (label && nextLabels[n]) label.textContent = nextLabels[n];
+        const kicker = b.querySelector('[data-next-kicker]');
+        if (label) label.textContent = editing ? 'Back to my mug' : nextLabels[n] || 'Next';
+        if (kicker) kicker.textContent = editing ? 'Done?' : n + 1 === last ? 'Last tap' : `Next · step ${n + 2} of ${last}`;
+        // the arrow takes the wind colour of the bar it is about to fill
+        b.style.setProperty('--bfc-next', NEXT_COLORS[Math.min(n + 1, NEXT_COLORS.length - 1)]);
+        b.classList.toggle('is-reveal', n === last - 1 && !editing);
       });
       this.$$('[data-back]').forEach((b) => (b.hidden = n === 0));
       this.$$('[data-add-bar]').forEach((b) => (b.hidden = n !== last));
@@ -803,11 +831,12 @@
         const rect = panel.getBoundingClientRect();
         const mobile = window.matchMedia('(max-width: 989px)').matches;
         const stage = this.$('[data-stage]');
+        const stepsH = mobile ? this.$('[data-steps]').getBoundingClientRect().height : 0;
         if (mobile && n === last) {
-          // the reveal: show the whole mug + print, the summary follows below
-          window.scrollTo({ top: window.scrollY + stage.getBoundingClientRect().top - 8, behavior: 'smooth' });
+          // the reveal: show the whole mug + print right under the progress bar, the summary follows below
+          window.scrollTo({ top: window.scrollY + stage.getBoundingClientRect().top - stepsH - 6, behavior: 'smooth' });
         } else {
-          const offset = mobile ? stage.getBoundingClientRect().height + 8 : 24;
+          const offset = mobile ? stepsH + stage.getBoundingClientRect().height + 8 : 24;
           if (rect.top < offset || rect.top > window.innerHeight * 0.5) {
             window.scrollTo({ top: window.scrollY + rect.top - offset, behavior: 'smooth' });
           }
@@ -975,8 +1004,6 @@
         Swell: `${p.swell.toFixed(1)} m`,
         Days: `${DAY_NAME[p.startDay]}–${DAY_NAME[(p.startDay + 2) % 7]}`,
       };
-      const spot = (this.$('[data-input="spot"]')?.value || '').trim().slice(0, 60);
-      if (spot) props.Spot = spot;
       props['Design ID'] = designId(this.code);
       props._design = this.code;
       const base = (this.dataset.shopUrl || window.location.origin) + (this.dataset.productUrl || window.location.pathname);
@@ -1049,7 +1076,7 @@
         ]
           .map(([label, arr]) => `<tr><th>${label}</th>${arr.map((v) => `<td>${v}</td>`).join('')}</tr>`)
           .join('');
-      box.querySelector('[data-download]').addEventListener('click', (e) => {
+      box.querySelectorAll('[data-download]').forEach((btn) => btn.addEventListener('click', (e) => {
         const c = document.createElement('canvas');
         c.width = BASE_W;
         c.height = BASE_H;
@@ -1065,7 +1092,7 @@
             a.remove();
           }, 1500);
         }, 'image/png');
-      });
+      }));
     }
   }
 

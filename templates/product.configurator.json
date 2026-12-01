@@ -8,50 +8,9 @@
         "subheading": "Your wind, your gusts, your swell. Four quick steps, then meet your mug.",
         "note": "Made to order on our 11 oz ceramic mug."
       }
-    },
-    "trust": {
-      "type": "bf-trust-row",
-      "blocks": {
-        "trust_ship": {
-          "type": "point",
-          "settings": {
-            "icon": "truck",
-            "title": "Ships from Europe",
-            "text": "<p>Tracked delivery, usually arrives within a week. No customs within the EU.</p>"
-          }
-        },
-        "trust_support": {
-          "type": "point",
-          "settings": {
-            "icon": "message-circle",
-            "title": "Real support",
-            "text": "<p>Questions? We usually reply within a few hours. <a href=\"mailto:contact@brutal-force.com\" title=\"Email Brutal Force\">contact@brutal-force.com</a></p>"
-          }
-        },
-        "trust_checkout": {
-          "type": "point",
-          "settings": {
-            "icon": "shield-check",
-            "title": "Secure checkout",
-            "text": "<p>SSL-encrypted. Pay with PayPal, Apple Pay &amp; more.</p>"
-          }
-        }
-      },
-      "block_order": [
-        "trust_ship",
-        "trust_support",
-        "trust_checkout"
-      ],
-      "settings": {
-        "heading": "",
-        "color_scheme": "scheme-2",
-        "padding_top": 56,
-        "padding_bottom": 56
-      }
     }
   },
   "order": [
-    "configurator",
-    "trust"
+    "configurator"
   ]
 }
