@@ -17,7 +17,6 @@ html.bfc-funnel .section-header {
 }
 
 .bfc {
-  --bfc-wind-scale: linear-gradient(90deg, rgb(50, 250, 117) 0%, rgb(108, 250, 0) 12%, rgb(253, 240, 2) 22%, rgb(255, 145, 23) 31%, rgb(255, 50, 43) 42%, rgb(255, 25, 148) 55%, rgb(255, 5, 226) 67%, rgb(225, 14, 255) 80%, rgb(110, 55, 255) 100%);
   --bfc-ink: #121212;
   --bfc-muted: rgba(18, 18, 18, 0.62);
   --bfc-line: rgba(18, 18, 18, 0.12);
@@ -68,7 +67,7 @@ html.bfc-funnel .section-header {
 
 .bfc__stage {
   position: sticky;
-  top: var(--bfc-steps-h, 5.6rem);
+  top: 0;
   z-index: 3;
   margin: 0 -1.5rem;
   padding: 0.8rem 1.5rem 0.4rem;
@@ -96,19 +95,29 @@ html.bfc-funnel .section-header {
 
 .bfc__hint {
   position: absolute;
-  right: 1.2rem;
-  bottom: 1rem;
+  right: 0.8rem;
+  bottom: 0.8rem;
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: 0.4rem;
   margin: 0;
-  padding: 0.4rem 0.9rem;
+  padding: 0.3rem 0.8rem;
   border-radius: 99rem;
-  background: rgba(255, 255, 255, 0.85);
-  font-size: 1.15rem;
+  background: rgba(255, 255, 255, 0.8);
+  font-size: 1.1rem;
   font-weight: 500;
   color: var(--bfc-muted);
   pointer-events: none;
+  transition: opacity 0.4s ease;
+}
+
+.bfc__hint svg {
+  width: 1.4rem;
+  height: 1.4rem;
+}
+
+.bfc.has-spun .bfc__hint {
+  opacity: 0;
 }
 
 .bfc__flat-wrap {
@@ -139,40 +148,18 @@ html.bfc-funnel .section-header {
   padding-bottom: calc(10rem + var(--bfc-bottom, 0px)); /* room for the fixed nav on phones */
 }
 
-/* ---------- progress: "Step 2 of 4" + bars filled with the wind colours ---------- */
+/* ---------- progress: four thin black bars + "1/4", right under the mug ---------- */
 .bfc__steps {
-  position: sticky;
-  top: 0;
-  z-index: 4;
-  margin: 0 -1.5rem;
-  padding: 1rem 1.5rem 0.6rem;
-  background: rgb(var(--color-background, 255, 255, 255));
-}
-
-.bfc__steps-text {
   display: flex;
-  align-items: baseline;
-  gap: 0.8rem;
-  margin: 0 0 0.6rem;
-  font-size: 1.6rem;
-  line-height: 1.2;
-}
-
-.bfc__steps-text strong {
-  font-weight: 800;
-  letter-spacing: 0.06rem;
-  text-transform: uppercase;
-}
-
-.bfc__steps-text span {
-  font-weight: 500;
-  color: var(--bfc-muted);
+  align-items: center;
+  gap: 1.2rem;
+  margin-top: 0.6rem;
 }
 
 .bfc__progress {
   display: flex;
-  align-items: center;
-  gap: 0.6rem;
+  flex: 1;
+  gap: 0.5rem;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -183,21 +170,12 @@ html.bfc-funnel .section-header {
   min-width: 0;
 }
 
-.bfc__progress li.bfc__progress-end {
-  flex: none;
-}
-
 .bfc__progress button {
   display: block;
   width: 100%;
-  padding: 0.6rem 0;
+  padding: 0.8rem 0;
   border: 0;
   background: none;
-  font: inherit;
-  font-size: 1.25rem;
-  font-weight: 500;
-  color: var(--bfc-muted);
-  text-align: left;
   cursor: pointer;
 }
 
@@ -208,24 +186,21 @@ html.bfc-funnel .section-header {
 .bfc__bar {
   position: relative;
   display: block;
-  height: 0.8rem;
+  height: 0.4rem;
   overflow: hidden;
   border-radius: 99rem;
-  background: rgba(18, 18, 18, 0.1);
+  background: rgba(18, 18, 18, 0.12);
 }
 
-/* each bar shows its own quarter of the wind scale, so the full row reads like the mug's colours */
 .bfc__bar::after {
   content: '';
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: var(--bfc-wind-scale);
-  background-size: 400% 100%;
-  background-position: calc(var(--i, 0) * 33.333%) 0;
+  background: var(--bfc-ink);
   transform: scaleX(0);
   transform-origin: left;
-  transition: transform 0.5s cubic-bezier(0.3, 0.8, 0.3, 1);
+  transition: transform 0.4s ease;
 }
 
 .bfc__progress .is-current .bfc__bar::after,
@@ -233,34 +208,13 @@ html.bfc-funnel .section-header {
   transform: scaleX(1);
 }
 
-.bfc__progress .is-current .bfc__bar {
-  box-shadow: 0 0 0 0.2rem rgb(var(--color-background, 255, 255, 255)), 0 0 0 0.35rem var(--bfc-ink);
-}
-
-.bfc__flag {
-  display: grid;
-  place-items: center;
-  width: 2.6rem;
-  height: 2.6rem;
-  border: 0.2rem solid rgba(18, 18, 18, 0.18);
-  border-radius: 50%;
-  color: rgba(18, 18, 18, 0.25);
-  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
-}
-
-.bfc__progress-end button:not(:disabled) .bfc__flag {
-  border-color: var(--bfc-ink);
-  color: var(--bfc-ink);
-}
-
-.bfc__progress-end .is-current .bfc__flag {
-  border-color: var(--bfc-ink);
-  background: var(--bfc-ink);
-  color: #fff;
-}
-
-.bfc__pname {
-  display: none;
+.bfc__progress-count {
+  flex: none;
+  min-width: 3ch;
+  font-size: 1.3rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
 }
 
 /* ---------- steps ---------- */
@@ -767,60 +721,81 @@ html.bfc-funnel .section-header {
   color: var(--bfc-ink);
 }
 
-/* reassurance right above Add to cart: a green free shipping banner, then three even badges */
+/* reassurance right above Add to cart: one calm block - shipping line, then three short promises */
 .bfc__assure {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.8rem;
   margin: 2rem 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.bfc__assure-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.6rem;
-  padding: 1.2rem 0.6rem;
-  border-radius: 1.2rem;
+  padding: 1.4rem;
+  border-radius: 1.4rem;
   background: var(--bfc-soft);
-  font-size: 1.25rem;
-  font-weight: 600;
-  line-height: 1.25;
-  text-align: center;
 }
 
-.bfc__assure-icon {
+.bfc__ship {
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+  padding-bottom: 1.2rem;
+  border-bottom: 0.1rem solid var(--bfc-line);
+}
+
+.bfc__ship-icon {
   display: grid;
   place-items: center;
   flex: none;
-  width: 3.2rem;
-  height: 3.2rem;
+  width: 3.6rem;
+  height: 3.6rem;
   border-radius: 50%;
   background: #fff;
 }
 
-.bfc__assure-icon svg {
-  width: 1.7rem;
-  height: 1.7rem;
+.bfc__ship-icon svg {
+  width: 1.9rem;
+  height: 1.9rem;
 }
 
-.bfc__assure-item--ship {
-  grid-column: 1 / -1;
-  flex-direction: row;
-  gap: 1rem;
-  padding: 1rem 1.4rem;
-  background: #e6fbec;
-  box-shadow: inset 0 0 0 0.15rem #4bfe85;
+.bfc__ship--free .bfc__ship-icon {
+  background: #4bfe85;
+  color: var(--bfc-ink);
+}
+
+.bfc__ship-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  line-height: 1.3;
+}
+
+.bfc__ship-text strong {
   font-size: 1.7rem;
   font-weight: 800;
 }
 
-.bfc__assure-item--ship .bfc__assure-icon {
-  background: #4bfe85;
-  color: var(--bfc-ink);
+.bfc__ship-text span {
+  font-size: 1.35rem;
+  color: var(--bfc-muted);
+}
+
+.bfc__promise {
+  display: grid;
+  gap: 0.9rem;
+  margin: 1.2rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bfc__promise li {
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+  font-size: 1.35rem;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.bfc__promise svg {
+  flex: none;
+  width: 1.8rem;
+  height: 1.8rem;
+  margin: 0 0.9rem; /* centred under the round shipping icon */
 }
 
 /* shuffle: right under the mug (last step), so the new numbers show up right where you tap */
@@ -939,8 +914,19 @@ html.bfc-funnel .section-header {
 }
 
 .bfc__btn[hidden],
-.bfc__buy[hidden] {
+.bfc__buy[hidden],
+.bfc__edit-bar[hidden] {
   display: none;
+}
+
+.bfc__edit-bar {
+  display: flex;
+  flex: 1;
+  gap: 1rem;
+}
+
+.bfc__edit-bar .bfc__btn--primary {
+  flex: 1;
 }
 
 .bfc__btn--primary {
@@ -1151,6 +1137,11 @@ html.bfc-funnel .section-header {
     padding: 0.9rem 0.4rem;
   }
 
+  /* "Step 1: Choose wind speed" on one line on most phones */
+  .bfc__title {
+    font-size: 2.1rem;
+  }
+
 }
 
 /* one column (phones + tablets): progress bar, mug and step sit tight together */
@@ -1161,6 +1152,12 @@ html.bfc-funnel .section-header {
 
   .bfc__stage {
     padding-top: 0.2rem;
+    padding-bottom: 0.2rem;
+    box-shadow: 0 0.1rem 0 var(--bfc-line);
+  }
+
+  .bfc.is-final .bfc__stage {
+    box-shadow: none;
   }
 
   .bfc__panel {
@@ -1221,69 +1218,24 @@ html.bfc-funnel .section-header {
 
   .bfc__layout {
     grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
-    grid-template-areas:
-      'stage steps'
-      'stage panel';
-    grid-template-rows: auto 1fr;
     column-gap: 5.6rem;
-    row-gap: 2.4rem;
     align-items: start;
   }
 
   .bfc__steps {
-    grid-area: steps;
-    position: static;
-    margin: 0;
-    padding: 0;
-    background: none;
-  }
-
-  .bfc__steps-text {
-    font-size: 1.7rem;
-  }
-
-  .bfc__pname {
-    display: block;
-    margin-top: 0.8rem;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-  }
-
-  .bfc__progress {
-    align-items: flex-start;
-  }
-
-  .bfc__progress .is-current .bfc__pname {
-    font-weight: 700;
-    color: var(--bfc-ink);
-  }
-
-  .bfc__progress .is-done .bfc__pname {
-    color: var(--bfc-ink);
-  }
-
-  .bfc__progress-end button {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    margin-top: -0.9rem;
-  }
-
-  .bfc__progress-end .bfc__pname {
-    margin-top: 0.3rem;
+    margin-top: 1rem;
   }
 
   .bfc__stage {
-    grid-area: stage;
     top: 2.4rem;
     margin: 0;
     padding: 0;
     background: none;
   }
 
+  /* leaves room for the progress bar under the mug without scrolling */
   .bfc__mug {
-    height: min(56vh, 52rem);
+    height: min(48vh, 46rem);
   }
 
   .bfc__flat-wrap,
@@ -1292,7 +1244,6 @@ html.bfc-funnel .section-header {
   }
 
   .bfc__panel {
-    grid-area: panel;
     padding-bottom: 0;
   }
 
