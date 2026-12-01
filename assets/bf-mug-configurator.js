@@ -149,7 +149,8 @@
 
     let drift = 0;
     const dirs = s.map(() => {
-      if (p.shifty) drift = Math.max(-40, Math.min(40, drift + (r() - 0.5) * 34));
+      // shifty: swings around the chosen direction (mean-reverting), never drifts off to another sector
+      if (p.shifty) drift = Math.max(-28, Math.min(28, drift * 0.55 + (r() - 0.5) * 44));
       const jitter = (r() - 0.5) * (p.shifty ? 16 : 12);
       return Math.round((((p.dir + drift + jitter) % 360) + 360) % 360);
     });
