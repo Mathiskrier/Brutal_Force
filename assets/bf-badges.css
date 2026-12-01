@@ -60,7 +60,7 @@
 
 /* ===== Brutalforce deal signals (Theme settings > Deal signals) ===== */
 
-/* product page: BLACK WEEK · −20% next to the price */
+/* product page: deal badge (e.g. SALE · −20%) next to the price */
 .price .bf-deal-badge {
   display: inline-flex;
   align-items: center;

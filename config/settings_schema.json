@@ -1262,7 +1262,7 @@
         "type": "text",
         "id": "sale_badge_text",
         "label": "Sale badge text",
-        "info": "Shown on every sale badge, e.g. BLACKWEEK. Leave empty to show the default \"Sale\"."
+        "info": "Shown on every sale badge, e.g. SALE. Leave empty to show the default \"Sale\"."
       },
       {
         "type": "color_scheme",
@@ -1360,7 +1360,7 @@
     "settings": [
       {
         "type": "paragraph",
-        "content": "Black Week style deal signals: the badge next to the price on product pages (e.g. BLACK WEEK · −20%) and the small −X% pill on product cards. The % is calculated per product from its compare-at and selling price (rounded down). Switch off here and they all disappear together."
+        "content": "Deal signals for a sale: the badge next to the price on product pages (e.g. SALE · −20%) and the small −X% pill on product cards. The % is calculated per product from its compare-at and selling price (rounded down). Switch off here and they all disappear together."
       },
       {
         "type": "checkbox",
@@ -1372,8 +1372,8 @@
         "type": "text",
         "id": "deal_label",
         "label": "Occasion label (product page badge)",
-        "default": "Black Week",
-        "info": "Shown before the %, e.g. BLACK WEEK · −20%. Leave empty to show only the %."
+        "default": "",
+        "info": "Shown before the %, e.g. SALE · −20%. Leave empty to show only the %."
       },
       {
         "type": "text",
@@ -1399,7 +1399,7 @@
         "step": 1,
         "unit": "%",
         "default": 20,
-        "info": "Below this, the product page badge shows only the label (e.g. BLACK WEEK) and cards get no −X% pill. The crossed-out price still shows the discount."
+        "info": "Below this, the product page badge shows only the label (e.g. SALE) and cards get no −X% pill. The crossed-out price still shows the discount."
       }
     ]
   },

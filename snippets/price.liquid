@@ -125,7 +125,7 @@
     {%- if show_badges -%}
       {%- capture bf_deal_pct -%}{%- render 'bf-deal-percent', compare_at_price: compare_at_price, price: price -%}{%- endcapture -%}
       {%- if bf_deal_pct != blank -%}
-        {%- comment -%} Brutalforce: deal badge, e.g. BLACK WEEK · −20% (real % of this product) {%- endcomment -%}
+        {%- comment -%} Brutalforce: deal badge, e.g. SALE · −20% (real % of this product) {%- endcomment -%}
         <span class="badge price__badge-sale bf-deal-badge">
           {%- liquid
             assign bf_pct_num = bf_deal_pct | plus: 0
