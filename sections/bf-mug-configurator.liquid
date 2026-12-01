@@ -1,0 +1,272 @@
+{%- comment -%}
+  Brutalforce: "Design your own forecast mug" - step-by-step configurator with a live 3D preview.
+  Logic + rendering: assets/bf-mug-configurator.js, styles: assets/bf-mug-configurator.css.
+  Used on the product page of the custom mug (templates/product.configurator.json); on any other
+  page pick the product in the section settings.
+  The cart line gets readable properties (Wind, Gusts, Direction, Swell, Days, Spot, Design ID) and
+  hidden ones (_design = exact values, _print_file = link that downloads the 3375 x 1425 Printful PNG).
+  Orders of this product are NOT synced to Printful: create them in Printful by hand with that file.
+{%- endcomment -%}
+{%- liquid
+  assign cfg_product = product
+  if cfg_product == blank
+    assign cfg_product = section.settings.product
+  endif
+  assign cfg_variant = cfg_product.selected_or_first_available_variant
+-%}
+{{ 'bf-mug-configurator.css' | asset_url | stylesheet_tag }}
+<script src="{{ 'bf-mug-configurator.js' | asset_url }}" defer="defer"></script>
+
+<bf-mug-configurator
+  class="bfc"
+  data-variant-id="{{ cfg_variant.id }}"
+  data-product-url="{{ cfg_product.url }}"
+  data-shop-url="{{ shop.secure_url }}"
+  data-view="configurator"
+  data-font-url="{{ 'bf-outfit-latin.woff2' | asset_url }}"
+  data-next-labels='["Next: gusts","Next: direction","Next: swell","See your mug"]'
+  {{ section.shopify_attributes }}
+>
+  {%- if cfg_variant == blank -%}
+    <div class="page-width bfc__missing"><p>Pick the custom mug product in the section settings.</p></div>
+  {%- else -%}
+  <div class="page-width bfc__wrap">
+    <header class="bfc__intro">
+      {%- if section.settings.eyebrow != blank -%}<p class="bfc__eyebrow">{{ section.settings.eyebrow | escape }}</p>{%- endif -%}
+      <h1 class="bfc__heading h1">{{ section.settings.heading | escape }}</h1>
+      {%- if section.settings.subheading != blank -%}<p class="bfc__sub">{{ section.settings.subheading | escape }}</p>{%- endif -%}
+    </header>
+
+    <div class="bfc__layout">
+      {%- comment -%} live preview: 3D mug (drag to spin) + the flat print {%- endcomment -%}
+      <div class="bfc__stage" data-stage>
+        <div class="bfc__mug-card">
+          <canvas class="bfc__mug" data-mug role="img" aria-label="3D preview of your mug. Drag to spin it."></canvas>
+          <p class="bfc__hint" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7 4 11l4 4"/><path d="m16 7 4 4-4 4"/><path d="M4 11h16"/></svg>
+            Drag to spin
+          </p>
+        </div>
+        <figure class="bfc__flat-wrap">
+          <canvas class="bfc__flat" data-flat role="img" aria-label="Flat view of the full print"></canvas>
+          <figcaption>Full print · wraps around your mug</figcaption>
+        </figure>
+      </div>
+
+      <div class="bfc__panel" data-panel>
+        <ol class="bfc__progress" data-progress>
+          {%- assign step_names = 'Wind,Gusts,Direction,Swell,Your mug' | split: ',' -%}
+          {%- for name in step_names -%}
+            <li><button type="button" data-goto="{{ forloop.index0 }}"><span>{{ name }}</span></button></li>
+          {%- endfor -%}
+        </ol>
+
+        {%- comment -%} 1. Wind {%- endcomment -%}
+        <section class="bfc__step" data-step aria-labelledby="Bfc-wind-{{ section.id }}">
+          <p class="bfc__kicker">Step 1 of 4</p>
+          <h2 class="bfc__title" id="Bfc-wind-{{ section.id }}" tabindex="-1">How hard does it blow?</h2>
+          <p class="bfc__help">Pick the peak wind at your spot. We build a real-looking forecast around it.</p>
+          <div class="bfc__readout" aria-live="polite">
+            <span class="bfc__swatch" data-swatch="wind" aria-hidden="true"></span>
+            <span class="bfc__big"><span data-out="wind">22</span><small>kn</small></span>
+            <span class="bfc__tag" data-out="wind-label">Strong</span>
+          </div>
+          <input class="bfc__range bfc__range--wind" type="range" min="6" max="50" step="1" value="22" data-input="wind" aria-label="Peak wind in knots">
+          <div class="bfc__scale" aria-hidden="true"><span>6</span><span>15</span><span>25</span><span>35</span><span>50 kn</span></div>
+          <div class="bfc__chips" role="group" aria-label="Quick picks">
+            <button type="button" class="bfc__chip" data-wind="12">Light · 12</button>
+            <button type="button" class="bfc__chip" data-wind="18">Solid · 18</button>
+            <button type="button" class="bfc__chip" data-wind="25">Strong · 25</button>
+            <button type="button" class="bfc__chip" data-wind="32">Storm · 32</button>
+            <button type="button" class="bfc__chip" data-wind="42">Nuclear · 42</button>
+          </div>
+          <p class="bfc__label">How does the day go?</p>
+          <div class="bfc__seg" role="group" aria-label="Day pattern">
+            <button type="button" data-pattern="steady" aria-pressed="false">Steady<small>all day</small></button>
+            <button type="button" data-pattern="thermal" aria-pressed="true">Thermal<small>builds after lunch</small></button>
+            <button type="button" data-pattern="building" aria-pressed="false">Building<small>gets stronger</small></button>
+          </div>
+        </section>
+
+        {%- comment -%} 2. Gusts {%- endcomment -%}
+        <section class="bfc__step" data-step hidden aria-labelledby="Bfc-gust-{{ section.id }}">
+          <p class="bfc__kicker">Step 2 of 4</p>
+          <h2 class="bfc__title" id="Bfc-gust-{{ section.id }}" tabindex="-1">How gusty is it?</h2>
+          <p class="bfc__help">The second row on your mug. Gusts up to <strong><span data-out="gust-max">30</span> kn</strong>.</p>
+          <div class="bfc__options" role="radiogroup" aria-label="Gusts">
+            {%- assign gust_levels = 'clean|Clean|+2–4 kn · smooth and steady,punchy|Punchy|+5–8 kn · real sessions,gnarly|Gnarly|+9–14 kn · hold on tight' | split: ',' -%}
+            {%- for level in gust_levels -%}
+              {%- assign parts = level | split: '|' -%}
+              <button type="button" class="bfc__option" role="radio" data-gust="{{ parts[0] }}" aria-checked="false">
+                <span class="bfc__mini" aria-hidden="true">
+                  {%- for i in (0..4) -%}<span data-mini="wind" data-i="{{ i }}"></span>{%- endfor -%}
+                  {%- for i in (0..4) -%}<span data-mini="gust" data-i="{{ i }}"></span>{%- endfor -%}
+                </span>
+                <span class="bfc__option-title">{{ parts[1] }}</span>
+                <span class="bfc__option-text">{{ parts[2] }}</span>
+              </button>
+            {%- endfor -%}
+          </div>
+        </section>
+
+        {%- comment -%} 3. Direction {%- endcomment -%}
+        <section class="bfc__step" data-step hidden aria-labelledby="Bfc-dir-{{ section.id }}">
+          <p class="bfc__kicker">Step 3 of 4</p>
+          <h2 class="bfc__title" id="Bfc-dir-{{ section.id }}" tabindex="-1">Where does it come from?</h2>
+          <p class="bfc__help">Tap or drag on the compass. The arrows on your mug point where the wind blows, just like on Windguru.</p>
+          <div class="bfc__dir">
+            <div class="bfc__compass" data-compass></div>
+            <div class="bfc__dir-side">
+              <p class="bfc__readout bfc__readout--dir" aria-live="polite">
+                <span class="bfc__big"><small>from</small><span data-out="dir">E</span></span>
+              </p>
+              <p class="bfc__dir-sub"><span data-out="dir-deg">90</span>° · blows towards <span data-out="dir-to">W</span></p>
+              <div class="bfc__chips bfc__chips--col" role="group" aria-label="Famous winds">
+                <button type="button" class="bfc__chip" data-dir="90">Levante · E</button>
+                <button type="button" class="bfc__chip" data-dir="270">Poniente · W</button>
+                <button type="button" class="bfc__chip" data-dir="315">Mistral · NW</button>
+                <button type="button" class="bfc__chip" data-dir="0">Meltemi · N</button>
+                <button type="button" class="bfc__chip" data-dir="45">Trade winds · NE</button>
+              </div>
+            </div>
+          </div>
+          <label class="bfc__switch">
+            <input type="checkbox" data-input="shifty">
+            <span class="bfc__switch-ui" aria-hidden="true"></span>
+            <span>Shifty wind <small>the direction moves around a bit</small></span>
+          </label>
+        </section>
+
+        {%- comment -%} 4. Swell {%- endcomment -%}
+        <section class="bfc__step" data-step hidden aria-labelledby="Bfc-swell-{{ section.id }}">
+          <p class="bfc__kicker">Step 4 of 4</p>
+          <h2 class="bfc__title" id="Bfc-swell-{{ section.id }}" tabindex="-1">Any swell?</h2>
+          <p class="bfc__help">The bottom row of your mug: wave height in metres.</p>
+          <div class="bfc__readout" aria-live="polite">
+            <span class="bfc__big"><span data-out="swell">1.2</span><small>m</small></span>
+            <span class="bfc__tag bfc__tag--swell" data-out="swell-label">Fun</span>
+          </div>
+          <input class="bfc__range bfc__range--swell" type="range" min="0.2" max="4" step="0.1" value="1.2" data-input="swell" aria-label="Wave height in metres">
+          <div class="bfc__scale" aria-hidden="true"><span>Flat</span><span>Small</span><span>Fun</span><span>Big</span><span>XXL</span></div>
+          <div class="bfc__chips" role="group" aria-label="Quick picks">
+            <button type="button" class="bfc__chip" data-swell="0.3">Flat · 0.3</button>
+            <button type="button" class="bfc__chip" data-swell="0.7">Small · 0.7</button>
+            <button type="button" class="bfc__chip" data-swell="1.2">Fun · 1.2</button>
+            <button type="button" class="bfc__chip" data-swell="2">Solid · 2.0</button>
+            <button type="button" class="bfc__chip" data-swell="3">Big · 3.0</button>
+          </div>
+        </section>
+
+        {%- comment -%} 5. Your mug {%- endcomment -%}
+        <section class="bfc__step bfc__step--final" data-step hidden aria-labelledby="Bfc-final-{{ section.id }}">
+          <p class="bfc__kicker">Your design · <span data-out="design-id"></span></p>
+          <h2 class="bfc__title" id="Bfc-final-{{ section.id }}" tabindex="-1">Your mug is ready.</h2>
+          <dl class="bfc__summary">
+            <div><dt>Wind</dt><dd data-out="sum-wind"></dd><button type="button" data-goto="0" data-edit>Edit</button></div>
+            <div><dt>Gusts</dt><dd data-out="sum-gust"></dd><button type="button" data-goto="1" data-edit>Edit</button></div>
+            <div><dt>Direction</dt><dd data-out="sum-dir"></dd><button type="button" data-goto="2" data-edit>Edit</button></div>
+            <div><dt>Swell</dt><dd data-out="sum-swell"></dd><button type="button" data-goto="3" data-edit>Edit</button></div>
+          </dl>
+
+          <p class="bfc__label">Days on your mug</p>
+          <div class="bfc__chips bfc__chips--days" role="group" aria-label="Days on your mug">
+            {%- assign day_labels = 'Mon–Wed,Tue–Thu,Wed–Fri,Thu–Sat,Fri–Sun,Sat–Mon,Sun–Tue' | split: ',' -%}
+            {%- for label in day_labels -%}
+              <button type="button" class="bfc__chip" data-start="{{ forloop.index0 }}">{{ label }}</button>
+            {%- endfor -%}
+          </div>
+
+          <button type="button" class="bfc__remix" data-remix>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.2" fill="currentColor"/><circle cx="15.5" cy="8.5" r="1.2" fill="currentColor"/><circle cx="8.5" cy="15.5" r="1.2" fill="currentColor"/></svg>
+            Shuffle the forecast
+            <small>same conditions, new numbers</small>
+          </button>
+
+          <label class="bfc__field">
+            <span>Your spot <small>(optional, not printed)</small></span>
+            <input type="text" maxlength="60" placeholder="e.g. Valdevaqueros, Tarifa" data-input="spot" autocomplete="off">
+          </label>
+        </section>
+
+        <div class="bfc__nav">
+          <button type="button" class="bfc__btn bfc__btn--ghost" data-back hidden>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+            <span class="visually-hidden">Back</span>
+          </button>
+          <button type="button" class="bfc__btn bfc__btn--primary" data-next>
+            <span data-next-label>Next: gusts</span>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </button>
+          <div class="bfc__buy" data-add-bar hidden>
+            <button type="button" class="bfc__btn bfc__btn--primary bfc__btn--buy" data-add>
+              <span>Add to cart · {{ cfg_variant.price | money }}</span>
+            </button>
+          </div>
+        </div>
+        <p class="bfc__error" data-error role="alert" hidden></p>
+        <p class="bfc__note" data-add-bar hidden>{{ section.settings.note | escape }}</p>
+      </div>
+    </div>
+  </div>
+
+  {%- comment -%} print mode (?print=CODE): the link stored on each order {%- endcomment -%}
+  <div class="page-width bfc__print" data-print hidden>
+    <p class="bfc__eyebrow">Print file for Printful</p>
+    <h1 class="bfc__heading h2">Custom mug <span data-print-id></span></h1>
+    <div data-print-body>
+      <canvas class="bfc__print-canvas" data-print-preview></canvas>
+      <div class="bfc__print-actions">
+        <button type="button" class="bfc__btn bfc__btn--primary" data-download="white">Download PNG · 3375 × 1425</button>
+        <button type="button" class="bfc__btn bfc__btn--ghost bfc__btn--wide" data-download="transparent">Transparent background</button>
+      </div>
+      <p class="bfc__help">Same size as the regular Brutalforce mug files. In Printful: White Glossy Mug 11 oz, upload this file.</p>
+      <div class="bfc__print-table"><table data-print-table></table></div>
+    </div>
+  </div>
+  {%- endif -%}
+</bf-mug-configurator>
+
+{% schema %}
+{
+  "name": "Mug configurator",
+  "tag": "section",
+  "class": "section bfc-section",
+  "settings": [
+    {
+      "type": "product",
+      "id": "product",
+      "label": "Custom mug product",
+      "info": "Only needed when this section is not on the custom mug's own product page."
+    },
+    {
+      "type": "text",
+      "id": "eyebrow",
+      "label": "Small line above the heading",
+      "default": "Custom forecast mug"
+    },
+    {
+      "type": "text",
+      "id": "heading",
+      "label": "Heading",
+      "default": "Design your own forecast"
+    },
+    {
+      "type": "text",
+      "id": "subheading",
+      "label": "Text",
+      "default": "Your wind, your gusts, your swell. Four quick steps, then meet your mug."
+    },
+    {
+      "type": "text",
+      "id": "note",
+      "label": "Note under the button",
+      "default": "Made to order on our 11 oz ceramic mug."
+    }
+  ],
+  "presets": [
+    {
+      "name": "Mug configurator"
+    }
+  ]
+}
+{% endschema %}
