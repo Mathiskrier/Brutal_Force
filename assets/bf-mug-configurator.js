@@ -373,7 +373,7 @@
 
       // 11 oz mug, seen from slightly above: every horizontal circle (rim, base, print rows) is an
       // ellipse with the same vertical radius -> the print curves like a real wrap ("smile" lines)
-      const bodyW = Math.min(W * 0.56, H * 0.6);
+      const bodyW = Math.min(W * 0.56, H * 0.65);
       const r = bodyW / 2;
       const bodyH = bodyW * 1.18;
       const rimRy = r * 0.17;
