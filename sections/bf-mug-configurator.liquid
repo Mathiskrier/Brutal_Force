@@ -201,31 +201,36 @@
             endcapture
             assign fs_threshold_cents = settings.free_shipping_threshold | default: 30 | times: 100
           -%}
-          {%- comment -%} reassurance right above Add to cart {%- endcomment -%}
-          <ul class="bfc__assure" role="list">
-            {%- if fs_on == 'true' -%}
-              <li class="bfc__assure-item bfc__assure-item--ship">
-                <span class="bfc__assure-icon" aria-hidden="true">{{- 'icon-lucide-truck.svg' | inline_asset_content -}}</span>
-                {%- if cfg_variant.price >= fs_threshold_cents -%}
-                  <span>Free shipping</span>
-                {%- else -%}
-                  <span>Free shipping over {{ fs_threshold_cents | money_without_trailing_zeros }}</span>
+          {%- comment -%}
+            reassurance right above Add to cart: shipping + delivery time first (green when shipping is
+            free), then three short promises. Texts: section settings.
+          {%- endcomment -%}
+          <div class="bfc__assure">
+            <div class="bfc__ship{% if fs_on == 'true' %} bfc__ship--free{% endif %}">
+              <span class="bfc__ship-icon" aria-hidden="true">{{- 'icon-lucide-truck.svg' | inline_asset_content -}}</span>
+              <span class="bfc__ship-text">
+                <strong>
+                  {%- if fs_on == 'true' and cfg_variant.price >= fs_threshold_cents -%}
+                    Free shipping
+                  {%- elsif fs_on == 'true' -%}
+                    Free shipping over {{ fs_threshold_cents | money_without_trailing_zeros }}
+                  {%- else -%}
+                    Tracked shipping
+                  {%- endif -%}
+                </strong>
+                {%- if section.settings.delivery_text != blank -%}
+                  <span>{{ section.settings.delivery_text | escape }}</span>
                 {%- endif -%}
-              </li>
-            {%- endif -%}
-            <li class="bfc__assure-item">
-              <span class="bfc__assure-icon" aria-hidden="true">{{- 'icon-lucide-map-pin.svg' | inline_asset_content -}}</span>
-              <span>Ships from Europe</span>
-            </li>
-            <li class="bfc__assure-item">
-              <span class="bfc__assure-icon" aria-hidden="true">{{- 'icon-lucide-lock.svg' | inline_asset_content -}}</span>
-              <span>Secure checkout</span>
-            </li>
-            <li class="bfc__assure-item">
-              <span class="bfc__assure-icon" aria-hidden="true">{{- 'icon-lucide-users.svg' | inline_asset_content -}}</span>
-              <span>Trusted by 700+ riders</span>
-            </li>
-          </ul>
+              </span>
+            </div>
+            <ul class="bfc__promise" role="list">
+              {%- if section.settings.breakage_text != blank -%}
+                <li>{{- 'icon-lucide-shield-check.svg' | inline_asset_content -}}<span>{{ section.settings.breakage_text | escape }}</span></li>
+              {%- endif -%}
+              <li>{{- 'icon-lucide-lock.svg' | inline_asset_content -}}<span>Secure checkout · ships from Europe</span></li>
+              <li>{{- 'icon-lucide-users.svg' | inline_asset_content -}}<span>Trusted by 700+ riders</span></li>
+            </ul>
+          </div>
         </section>
 
         <div class="bfc__nav">
@@ -309,6 +314,18 @@
       "id": "note",
       "label": "Note under the button",
       "default": "Made to order on our 11 oz ceramic mug."
+    },
+    {
+      "type": "text",
+      "id": "delivery_text",
+      "label": "Delivery time (under the shipping line)",
+      "default": "Usually arrives within 5 working days"
+    },
+    {
+      "type": "text",
+      "id": "breakage_text",
+      "label": "Breakage promise",
+      "default": "Broken in transit? Free replacement"
     }
   ],
   "presets": [

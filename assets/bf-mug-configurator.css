@@ -721,60 +721,81 @@ html.bfc-funnel .section-header {
   color: var(--bfc-ink);
 }
 
-/* reassurance right above Add to cart: a green free shipping banner, then three even badges */
+/* reassurance right above Add to cart: one calm block - shipping line, then three short promises */
 .bfc__assure {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.8rem;
   margin: 2rem 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.bfc__assure-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.6rem;
-  padding: 1.2rem 0.6rem;
-  border-radius: 1.2rem;
+  padding: 1.4rem;
+  border-radius: 1.4rem;
   background: var(--bfc-soft);
-  font-size: 1.25rem;
-  font-weight: 600;
-  line-height: 1.25;
-  text-align: center;
 }
 
-.bfc__assure-icon {
+.bfc__ship {
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+  padding-bottom: 1.2rem;
+  border-bottom: 0.1rem solid var(--bfc-line);
+}
+
+.bfc__ship-icon {
   display: grid;
   place-items: center;
   flex: none;
-  width: 3.2rem;
-  height: 3.2rem;
+  width: 3.6rem;
+  height: 3.6rem;
   border-radius: 50%;
   background: #fff;
 }
 
-.bfc__assure-icon svg {
-  width: 1.7rem;
-  height: 1.7rem;
+.bfc__ship-icon svg {
+  width: 1.9rem;
+  height: 1.9rem;
 }
 
-.bfc__assure-item--ship {
-  grid-column: 1 / -1;
-  flex-direction: row;
-  gap: 1rem;
-  padding: 1rem 1.4rem;
-  background: #e6fbec;
-  box-shadow: inset 0 0 0 0.15rem #4bfe85;
+.bfc__ship--free .bfc__ship-icon {
+  background: #4bfe85;
+  color: var(--bfc-ink);
+}
+
+.bfc__ship-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  line-height: 1.3;
+}
+
+.bfc__ship-text strong {
   font-size: 1.7rem;
   font-weight: 800;
 }
 
-.bfc__assure-item--ship .bfc__assure-icon {
-  background: #4bfe85;
-  color: var(--bfc-ink);
+.bfc__ship-text span {
+  font-size: 1.35rem;
+  color: var(--bfc-muted);
+}
+
+.bfc__promise {
+  display: grid;
+  gap: 0.9rem;
+  margin: 1.2rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bfc__promise li {
+  display: flex;
+  align-items: center;
+  gap: 1.2rem;
+  font-size: 1.35rem;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.bfc__promise svg {
+  flex: none;
+  width: 1.8rem;
+  height: 1.8rem;
+  margin: 0 0.9rem; /* centred under the round shipping icon */
 }
 
 /* shuffle: right under the mug (last step), so the new numbers show up right where you tap */
