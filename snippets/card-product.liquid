@@ -36,6 +36,17 @@
 {%- endunless -%}
 {%- if card_product and card_product != empty -%}
   {%- liquid
+    # Brutalforce: the custom forecast mug (theme template "configurator") is only bought through its
+    # builder - never quick add it (that would put a mug without a design in the cart)
+    # and its card says what it is (same label as on the home page), unless a badge was passed
+    if card_product.template_suffix == 'configurator'
+      assign quick_add = 'none'
+      if custom_badge == blank
+        assign custom_badge = 'Design your own'
+        assign custom_badge_style = 'charcoal'
+        assign custom_badge_sub = ''
+      endif
+    endif
     # Brutalforce: green NEW badge (Theme settings > New badge) - only when no other badge was passed
     if custom_badge == blank and settings.new_badge_products != blank
       for bf_new_item in settings.new_badge_products

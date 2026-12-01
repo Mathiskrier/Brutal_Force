@@ -616,6 +616,13 @@
   color: #fdca00;
 }
 
+.bf-trust__mail {
+  color: rgb(var(--color-foreground));
+  text-decoration: underline;
+  text-underline-offset: 0.2rem;
+  word-break: break-word;
+}
+
 .bf-trust__icon--star svg {
   fill: currentColor;
 }

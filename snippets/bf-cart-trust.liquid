@@ -4,6 +4,7 @@
           all_reviews_count; if missing, the weighted average of all products' review metafields)
           + "700+ riders" (same figure as the product page bullet).
   Line 2: the damage guarantee from the refund policy.
+  Line 3: "Questions?" + the support email (mailto link).
 {%- enddoc -%}
 {%- liquid
   assign review_count = shop.metafields.judgeme.all_reviews_count | plus: 0
@@ -35,6 +36,10 @@
     <p class="bf-trust__line">
       <span class="bf-trust__icon" aria-hidden="true">{{- 'icon-lucide-shield-check.svg' | inline_asset_content -}}</span>
       <span>Arrives broken? We'll replace it free</span>
+    </p>
+    <p class="bf-trust__line">
+      <span class="bf-trust__icon" aria-hidden="true">{{- 'icon-lucide-circle-help.svg' | inline_asset_content -}}</span>
+      <span>Questions? <a class="bf-trust__mail" href="mailto:contact@brutal-force.com">contact@brutal-force.com</a></span>
     </p>
   </div>
 {%- endif -%}

@@ -33,6 +33,8 @@
   {%- for upsell_product in upsell_collection.products limit: 24 -%}
     {%- if shown >= 2 -%}{%- break -%}{%- endif -%}
     {%- if upsell_product.id == product.id or upsell_product.available == false -%}{%- continue -%}{%- endif -%}
+    {%- comment -%} the custom mug needs its builder (a design), so it is never a one-tick add-on {%- endcomment -%}
+    {%- if upsell_product.template_suffix == 'configurator' -%}{%- continue -%}{%- endif -%}
     {%- assign upsell_variant = upsell_product.first_available_variant -%}
     {%- if upsell_variant == blank or upsell_variant.available == false -%}{%- continue -%}{%- endif -%}
     {%- assign shown = shown | plus: 1 -%}
