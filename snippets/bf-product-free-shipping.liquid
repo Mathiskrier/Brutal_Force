@@ -1,63 +1,87 @@
 {%- doc -%}
-  Brutalforce: "Free shipping" box right above Add to cart (used on the t-shirt page).
+  Brutalforce: small round "Free shipping" pill right above Add to cart (used on the t-shirt page),
+  with an optional short note inside it.
   Only shows when it is true for this product on its own: the free shipping promo is on
   (snippets/bf-free-shipping-active.liquid) and the cheapest variant costs at least the threshold
-  (Theme settings > Free shipping). Same look as the shipping line in the mug configurator.
+  (Theme settings > Free shipping).
 
   @param {product} product - The product shown on the page
+  @param {string} [note] - Short text next to the badge, e.g. "Arrives before Christmas"
+  @param {string} [note_until] - Hide the note after this date (YYYY-MM-DD), e.g. the last order day for Christmas
 {%- enddoc -%}
 {%- liquid
   capture fs_on
     render 'bf-free-shipping-active'
   endcapture
   assign fs_threshold_cents = settings.free_shipping_threshold | default: 30 | times: 100
+
+  assign show_note = false
+  if note != blank
+    assign show_note = true
+    if note_until != blank
+      assign today = 'now' | date: '%Y-%m-%d'
+      assign note_end = note_until | date: '%Y-%m-%d'
+      if note_end != blank and today > note_end
+        assign show_note = false
+      endif
+    endif
+  endif
 -%}
 {%- if fs_on == 'true' and product.price_min >= fs_threshold_cents -%}
   <style>
+    /* one soft pill: green dot with the truck = the "pop", the rest stays quiet */
     .bf-pship {
-      display: flex;
+      display: inline-flex;
       align-items: center;
-      gap: 1.2rem;
-      margin: 1.6rem 0 0.4rem;
-      padding: 1.4rem 1.6rem;
-      border-radius: 1rem;
-      background: rgba(18, 18, 18, 0.04);
-      color: #121212;
+      gap: 0.8rem;
+      max-width: 100%;
+      margin: 1.4rem 0 0.2rem;
+      padding: 0.5rem 1.4rem 0.5rem 0.5rem;
+      border-radius: 99rem;
+      background: rgba(2, 230, 93, 0.1);
+      box-shadow: inset 0 0 0 0.1rem rgba(2, 230, 93, 0.28);
+      color: #111111;
+      font-family: var(--font-body-family);
+      font-size: 1.35rem;
+      line-height: 1.2;
+      letter-spacing: 0;
+      white-space: nowrap;
     }
-    .bf-pship__icon {
+    .bf-pship__dot {
       display: grid;
       place-items: center;
       flex: none;
-      width: 3.6rem;
-      height: 3.6rem;
+      width: 2.4rem;
+      height: 2.4rem;
       border-radius: 50%;
-      background: #4bfe85;
+      background: #02e65d;
     }
-    .bf-pship__icon svg {
-      width: 1.9rem;
-      height: 1.9rem;
+    .bf-pship__dot svg {
+      width: 1.4rem;
+      height: 1.4rem;
     }
-    .bf-pship__text {
-      display: flex;
-      flex-direction: column;
-      gap: 0.2rem;
-      line-height: 1.3;
+    .bf-pship__title {
+      font-weight: 600;
     }
-    .bf-pship__text strong {
-      font-size: 1.7rem;
-      font-weight: 800;
-      letter-spacing: 0;
+    .bf-pship__note {
+      color: rgba(17, 17, 17, 0.62);
     }
-    .bf-pship__text span {
-      font-size: 1.35rem;
-      color: rgba(18, 18, 18, 0.62);
+    .bf-pship__note::before {
+      content: '·';
+      margin-right: 0.8rem;
+      color: rgba(17, 17, 17, 0.35);
+    }
+    @media screen and (max-width: 359px) {
+      .bf-pship {
+        font-size: 1.2rem;
+      }
     }
   </style>
-  <div class="bf-pship">
-    <span class="bf-pship__icon" aria-hidden="true">{{- 'icon-lucide-truck.svg' | inline_asset_content -}}</span>
-    <span class="bf-pship__text">
-      <strong>Free shipping</strong>
-      <span>Included with this shirt</span>
-    </span>
-  </div>
+  <p class="bf-pship">
+    <span class="bf-pship__dot" aria-hidden="true">{{- 'icon-lucide-truck.svg' | inline_asset_content -}}</span>
+    <span class="bf-pship__title">Free shipping</span>
+    {%- if show_note -%}
+      <span class="bf-pship__note">{{ note | escape }}</span>
+    {%- endif -%}
+  </p>
 {%- endif -%}
