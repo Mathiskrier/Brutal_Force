@@ -45,7 +45,7 @@
             "deal_badge": false,
             "promo_only": true,
             "hide_after": "",
-            "show_from": "2026-12-11"
+            "show_from": "2026-12-16"
           }
         },
         "msg_eu": {
@@ -55,16 +55,16 @@
             "deal_badge": false,
             "promo_only": false,
             "hide_after": "",
-            "show_from": "2026-12-11"
+            "show_from": "2026-12-16"
           }
         },
         "msg_xmas": {
           "type": "message",
           "settings": {
-            "text": "🎄 Order by 10 December for Christmas delivery",
+            "text": "🎄 Order by 15 December for Christmas delivery",
             "deal_badge": false,
             "promo_only": false,
-            "hide_after": "2026-12-10"
+            "hide_after": "2026-12-15"
           }
         }
       },
