@@ -87,7 +87,7 @@
         "bf_free_shipping": {
           "type": "custom_liquid",
           "settings": {
-            "custom_liquid": "{%- comment -%} Brutalforce: Free shipping box above Add to cart (hidden when the promo is off) {%- endcomment -%}\n{%- render 'bf-product-free-shipping', product: product -%}"
+            "custom_liquid": "{%- comment -%} Brutalforce: small Free shipping badge above Add to cart (hidden when the promo is off). The note hides itself after note_until. {%- endcomment -%}\n{%- render 'bf-product-free-shipping', product: product, note: 'Arrives before Christmas', note_until: '2026-12-15' -%}"
           }
         }
       },
