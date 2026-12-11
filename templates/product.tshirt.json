@@ -42,7 +42,7 @@
             "icon_3": "lucide_gift",
             "heading_3": "Perfect gift for kiters, windsurfers & wingers",
             "icon_4": "lucide_package_check",
-            "heading_4": "Free shipping included (limited time)",
+            "heading_4": "",
             "item_4_promo_only": true
           }
         },
@@ -83,6 +83,12 @@
           "settings": {
             "share_label": "Share with your friends"
           }
+        },
+        "bf_free_shipping": {
+          "type": "custom_liquid",
+          "settings": {
+            "custom_liquid": "{%- comment -%} Brutalforce: Free shipping box above Add to cart (hidden when the promo is off) {%- endcomment -%}\n{%- render 'bf-product-free-shipping', product: product -%}"
+          }
         }
       },
       "block_order": [
@@ -92,6 +98,7 @@
         "icon_with_text_TdDzim",
         "variant_picker",
         "quantity_selector",
+        "bf_free_shipping",
         "buy_buttons",
         "custom_liquid_YP9TRN",
         "description",
@@ -207,7 +214,14 @@
       ],
       "settings": {
         "heading": "Prefer a mug?",
-        "products": ["breeze-ceramic-mug-11-oz", "wind-ceramic-mug-11oz", "storm-ceramic-mug", "nuclear-mug", "brutal-force-mug", "happiness-mug-pack"],
+        "products": [
+          "breeze-ceramic-mug-11-oz",
+          "wind-ceramic-mug-11oz",
+          "storm-ceramic-mug",
+          "nuclear-mug",
+          "brutal-force-mug",
+          "happiness-mug-pack"
+        ],
         "set_product": "happiness-mug-pack",
         "set_badge": "Best value",
         "max_columns": 6,
